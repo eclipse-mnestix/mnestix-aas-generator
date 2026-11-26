@@ -40,12 +40,12 @@ local package-mode validation.
 
 | ID | Task | Depends on | Trace | Status |
 |---|---|---|---|---|
-| T101 | Add package metadata/content assertions | T004 | TS-N1 | pending |
-| T102 | Add DI registration and interface-resolution tests | T004 | TS-N3 | pending |
-| T103 | Add clean package-consumer project/test | T004 | TS-N2, TS-N9 | pending |
-| T104 | Remove the unused API reference from `Core.Tests` and define the library solution | T004 | TS-N4 | pending |
-| T105 | Execute focused tests and retain expected failing evidence | T101-T104 | RG2 | pending |
-| T106 | Commit the red contract | T105 | P1 | pending |
+| T101 | Add package metadata/content assertions | T004 | TS-N1 | done |
+| T102 | Add DI registration and interface-resolution tests | T004 | TS-N3 | done |
+| T103 | Add clean package-consumer project/test | T004 | TS-N2, TS-N9 | done |
+| T104 | Remove the unused API reference from `Core.Tests` and define the library solution | T004 | TS-N4 | done |
+| T105 | Execute focused tests and retain expected failing evidence | T101-T104 | RG2 | done |
+| T106 | Commit the red contract | T105 | P1 | in progress |
 
 ## 3. Library green tasks
 
@@ -105,3 +105,4 @@ unrelated refactoring, deprecated endpoint changes, or new observability.
 | Date | Change |
 |---|---|
 | 2026-11-25 | Initial task list |
+| 2026-11-26 | Completed and executed the red package contract; expected failures are retained under `.test-runs/` |
