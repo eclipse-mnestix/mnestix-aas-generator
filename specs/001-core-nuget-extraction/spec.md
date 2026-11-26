@@ -133,9 +133,14 @@ depending on the produced package in the package-validation path.
 | Candidate package IDs were absent from nuget.org | NuGet flat-container API returned HTTP 404 for both checked IDs | 2026-11-25 |
 | The private incubation repository exists | GitHub API created `sebastian-schoeberl/mnestix-aas-generator-incubator` with private visibility | 2026-11-25 |
 | Workflow-bearing push is blocked by current credential scope | GitHub rejected the push with the named `workflow`-scope error | 2026-11-25 |
+| Library package contract | focused metadata and DI tests passed | 2026-11-26 |
+| Library behavior | `MnestixLibrary.sln` passed 470 tests | 2026-11-26 |
+| Clean consumer behavior | local-package restore and capability-resolution test passed | 2026-11-26 |
+| Package contents | archive inspection found README, DLL, XML documentation, and nuspec | 2026-11-26 |
 
 ## Change log
 
 | Date | Change |
 |---|---|
 | 2026-11-25 | Initial specification based on the agreed grilling decisions and repository inspection |
+| 2026-11-26 | Added verified library-package and clean-consumer evidence |

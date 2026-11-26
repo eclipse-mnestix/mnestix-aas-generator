@@ -45,18 +45,18 @@ local package-mode validation.
 | T103 | Add clean package-consumer project/test | T004 | TS-N2, TS-N9 | done |
 | T104 | Remove the unused API reference from `Core.Tests` and define the library solution | T004 | TS-N4 | done |
 | T105 | Execute focused tests and retain expected failing evidence | T101-T104 | RG2 | done |
-| T106 | Commit the red contract | T105 | P1 | in progress |
+| T106 | Commit the red contract | T105 | P1 | done |
 
 ## 3. Library green tasks
 
 | ID | Task | Depends on | Trace | Status |
 |---|---|---|---|---|
-| T201 | Add `Mnestix.AasGenerator` package metadata and package README | T106 | AC-N1, AC-N9 | pending |
-| T202 | Add the DI registration entry point | T106 | AC-N2, AC-N3 | pending |
-| T203 | Complete XML documentation for supported interfaces | T106 | R4 | pending |
-| T204 | Include license, XML docs, dependencies, and embedded resources | T201 | AC-N1, AC-N10 | pending |
-| T205 | Run focused tests, library solution tests, pack inspection, and consumer tests | T201-T204 | TS-N1-TS-N4 | pending |
-| T206 | Commit the green library package | T205 | P2 | pending |
+| T201 | Add `Mnestix.AasGenerator` package metadata and package README | T106 | AC-N1, AC-N9 | done |
+| T202 | Add the DI registration entry point | T106 | AC-N2, AC-N3 | done |
+| T203 | Complete XML documentation for supported interfaces | T106 | R4 | done |
+| T204 | Include license, XML docs, dependencies, and embedded resources | T201 | AC-N1, AC-N10 | done |
+| T205 | Run focused tests, library solution tests, pack inspection, and consumer tests | T201-T204 | TS-N1-TS-N4 | done |
+| T206 | Commit the green library package | T205 | P2 | in progress |
 
 ## 4. API package-mode tasks
 
@@ -106,3 +106,4 @@ unrelated refactoring, deprecated endpoint changes, or new observability.
 |---|---|
 | 2026-11-25 | Initial task list |
 | 2026-11-26 | Completed and executed the red package contract; expected failures are retained under `.test-runs/` |
+| 2026-11-26 | Completed package metadata, DI registration, interface documentation, clean consumer validation, and the 470-test library suite |

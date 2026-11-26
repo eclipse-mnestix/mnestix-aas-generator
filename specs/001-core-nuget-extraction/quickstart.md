@@ -28,7 +28,7 @@ the exact option names and commands exercised by automated tests.
 
 ## 1. Build the local package
 
-Planned command:
+Build a local prerelease package:
 
 ```powershell
 dotnet pack MnestixCore\MnestixCore.csproj `
@@ -37,24 +37,25 @@ dotnet pack MnestixCore\MnestixCore.csproj `
   --output artifacts\packages
 ```
 
-Status: not yet verified.
+This command was verified with `1.7.0-alpha.local`.
 
 ## 2. Install and register
 
-Planned project reference:
+Reference the package:
 
 ```xml
 <PackageReference Include="Mnestix.AasGenerator"
                   Version="1.7.0-alpha.local" />
 ```
 
-Planned registration shape:
+Register the package:
 
 ```csharp
 services.AddMnestixAasGenerator(configuration);
 ```
 
-Status: not yet implemented or verified.
+The package-consumer test restores this reference from a clean local feed and
+resolves every capability listed below.
 
 ## 3. Use a capability
 
@@ -99,18 +100,19 @@ nuget.org installation, .NET 8, or deprecated template APIs.
 
 | ID | Point | Blocks | Owner |
 |---|---|---|---|
-| O1 | Final DI extension signature is not implemented | Copyable final registration example | Package implementer |
-| O2 | Stable registry and package version are undecided | Stable installation instructions | Eclipse maintainers |
+| O1 | Stable registry and package version are undecided | Stable installation instructions | Eclipse maintainers |
 
 ## Verified
 
 | What | How | When |
 |---|---|---|
 | Capability inventory matches non-deprecated controller dependencies | controller/interface inspection | 2026-11-25 |
-| Package and registration commands | Not yet verified; guarded by TS-N1 through TS-N3 | - |
+| Package creation | `dotnet pack` produced `Mnestix.AasGenerator.1.7.0-alpha.local.nupkg` | 2026-11-26 |
+| Registration and capability resolution | clean `Package.Consumer.Tests` restore and test from the local `.nupkg` feed | 2026-11-26 |
 
 ## Change log
 
 | Date | Change |
 |---|---|
 | 2026-11-25 | Initial intended consumer contract |
+| 2026-11-26 | Replaced planned commands with the verified package and registration contract |

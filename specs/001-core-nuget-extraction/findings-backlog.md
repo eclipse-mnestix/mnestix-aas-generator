@@ -60,13 +60,14 @@ scope only when linked to an accepted requirement and test scenario.
 
 | ID | Point | Blocks | Owner |
 |---|---|---|---|
-| O1 | Actual packed size and resource contribution are not measured yet | Prioritizing S4 | Package implementer |
+| O1 | The package is 1,559,236 bytes, but the individual contribution of embedded required-shell resources has not been measured | Prioritizing S4 | Package implementer |
 
 ## Verified
 
 | What | How | When |
 |---|---|---|
 | F1-F7 source locations | direct controller, project, interface, and project-file inspection | 2026-11-25 |
+| Packed prerelease size | file length of `Mnestix.AasGenerator.1.7.0-alpha.local.nupkg` | 2026-11-26 |
 | Runtime impact of F4, F5, and F7 | Not changed or benchmarked; findings remain diagnostic | - |
 
 ## Change log
@@ -74,3 +75,4 @@ scope only when linked to an accepted requirement and test scenario.
 | Date | Change |
 |---|---|
 | 2026-11-25 | Initial findings captured before implementation |
+| 2026-11-26 | Recorded the first locally produced package size |
