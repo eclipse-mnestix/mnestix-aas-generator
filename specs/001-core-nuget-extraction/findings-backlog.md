@@ -33,12 +33,12 @@ cleaned up.
 
 | ID | Finding | Cause | Evidence | Disposition | Severity |
 |---|---|---|---|---|---|
-| F1 | Reusable request validation is partly in controllers | API evolved before a package contract existed | `AasCreatorController` validates thumbnail/extensions; `DataIngestController` enforces payload limit | Move only what library parity requires | material |
-| F2 | DI composition is API-owned and manually enumerated | No package registration entry point exists | registrations in `MnestixApi/Program.cs` | Required by this feature | material |
-| F3 | `Core.Tests` references `MnestixApi` without using it | Historical project coupling | project reference plus no matching namespace/type use | Remove as boundary fix | minor |
+| F1 | Reusable request validation was partly in controllers | API evolved before a package contract existed | thumbnail/extensions, payload limit, Blueprint validation, and Template source policy | Addressed for package parity | material |
+| F2 | DI composition was API-owned and manually enumerated | No package registration entry point existed | former registrations in `MnestixApi/Program.cs` | Addressed by package composition root | material |
+| F3 | `Core.Tests` referenced `MnestixApi` without using it | Historical project coupling | former unused project reference | Addressed as boundary fix | minor |
 | F4 | Public contracts expose `JObject` directly | Existing JSON-centric implementation | `IAasGenerator`, providers, and DTOs | Keep for compatibility | material |
 | F5 | Controller exception mapping is broad and inconsistent | Endpoint-specific historical handling | broad `catch (Exception)` in blueprint/template controllers | Backlog only | material |
-| F6 | Public interface documentation is incomplete or vague | Interfaces were internal implementation seams | empty or side-effect-light XML comments | Required by this feature | material |
+| F6 | Public interface documentation was incomplete or vague | Interfaces were internal implementation seams | empty or side-effect-light XML comments | Addressed for supported interfaces | material |
 | F7 | The core binary includes required-shell/demo resources | Runtime initialization and generator logic share one project | embedded resources in `MnestixCore.csproj` | Keep in single-package phase; measure package size | minor |
 
 ## 2. Suggested follow-up refactors
@@ -76,3 +76,4 @@ scope only when linked to an accepted requirement and test scenario.
 |---|---|
 | 2026-11-25 | Initial findings captured before implementation |
 | 2026-11-26 | Recorded the first locally produced package size |
+| 2026-11-26 | Marked package-boundary findings addressed without expanding the deferred refactor scope |

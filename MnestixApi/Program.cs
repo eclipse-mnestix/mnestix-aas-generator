@@ -1,29 +1,16 @@
-using MnestixCore.AasCreator.Interfaces;
-using MnestixCore.AasCreator;
-using MnestixCore.AasGenerator.Interfaces;
-using MnestixCore.AasGenerator;
-using MnestixCore.IdGenerator.Interfaces;
-using MnestixCore.IdGenerator;
-using MnestixCore.Shared.Interfaces;
 using MnestixCore.Shared;
-using MnestixCore.TemplateBuilder.Interfaces;
-using MnestixCore.TemplateBuilder;
-using MnestixCore.RepoProxyClient.Interfaces;
-using MnestixCore.RepoProxyClient;
 using MnestixApi.Authentication;
 using MnestixApi.ApiKeyAuthorization;
 using Microsoft.Extensions.Options;
 using MnestixCore.Dtos.AppSettingsOptions;
 using MnestixCore.RequiredShellsAssertion.Interfaces;
-using MnestixCore.RequiredShellsAssertion;
-using MnestixCore.ConfigurationService.Interfaces;
-using MnestixCore.ConfigurationService;
 using MnestixApi.Middlewares;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Versioning;
 using MnestixApi.Extensions;
 using Microsoft.AspNetCore.Rewrite;
 using MnestixApi.HealthChecks;
+using MnestixCore.DependencyInjection;
 
 namespace MnestixApi
 {
@@ -39,19 +26,15 @@ namespace MnestixApi
             // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
             builder.Services.AddEndpointsApiExplorer();
 
-            builder.Services.Configure<ConfigurationOptions>(builder.Configuration.GetSection(ConfigurationOptions.Configuration));
-
-            builder.Services.Configure<RepositoryOpenIdConfiguration>(
-                builder.Configuration.GetSection(RepositoryOpenIdConfiguration.Options));
-
             builder.Services.AddLogging(builder => builder.AddConsole());
 
             // in some classes we need the base url of the request
             builder.Services.AddHttpContextAccessor();
 
-            
+
             // OpenId Authentication
             builder.Services.AddAuthenticationServices(builder.Configuration);
+            builder.Services.AddMnestixAasGenerator(builder.Configuration);
 
             // Configuration of authorization via ApiKey for endpoints used by customers
             builder.Services.AddOptions<CustomerEndpointsSecurityOptions>()
@@ -71,8 +54,6 @@ namespace MnestixApi
                 });
             });
 
-            builder.Services.Configure<RepoProxyOptions>(builder.Configuration.GetSection(RepoProxyOptions.RepoProxy));
-            builder.Services.Configure<AasGeneratorOptions>(builder.Configuration.GetSection(AasGeneratorOptions.AasGenerator));
             // Keep date strings as strings; never upgrade them to .NET DateTime
             // implicitly, otherwise this value can never be XSD-compliant again.
             builder.Services.AddControllersWithViews().AddNewtonsoftJson(options =>
@@ -98,52 +79,10 @@ namespace MnestixApi
 
             // NSwag doesn't support multiple api versions out of the box. That's why we need to add a document for each version.
             builder.Services.AddOpenApiDocuments();
-            
+
             // Health Checks - Register the health check system with our custom application info check
             builder.Services.AddHealthChecks()
                 .AddCheck<ApplicationInfoHealthCheck>("application_info");
-            
-            builder.Services.AddTransient<IRepoProxyClient, RepoProxyClient>();
-            
-            // SharedServices
-            builder.Services.AddTransient<ISubmodelHandler, SubmodelHandler>();
-
-            // IdGenerator
-            builder.Services.AddTransient<IConfigurationService, ConfigurationService>();
-            builder.Services.AddTransient<IAasIdGeneratorService, AasIdGeneratorService>();
-            builder.Services.AddTransient<IMnestixConfigurationProvider, MnestixConfigurationProvider>();
-
-            // AasCreator
-            builder.Services.AddTransient<IAasCreatorService, AasCreatorService>();
-
-            // TemplateBuilder
-            builder.Services.AddTransient<IBlueprintCreator, BlueprintCreator>();
-            builder.Services.AddTransient<ITemplateProvider, TemplateProvider>();
-            builder.Services.AddTransient<IBlueprintProvider, BlueprintProvider>();
-            builder.Services.AddTransient<IJsonataConstructInspector, JsonataConstructInspector>();
-            builder.Services.AddTransient<IBlueprintValidator, BlueprintValidator>();
-            builder.Services.AddTransient<ITemplateCreator, TemplateCreator>();
-
-            // AasGenerator
-            builder.Services.AddTransient<IAasGenerator, AasGenerator>();
-            
-            // Pipeline-based mapper
-            builder.Services.AddSingleton(TimeProvider.System);
-            builder.Services.AddTransient<IDataMapper, DataMapper>();
-
-
-            // Ensure mandatory shells are available in repository
-            builder.Services.Configure<List<RequiredShells>>(
-                builder.Configuration.GetSection(RequiredShellsOptions.RequiredShellsSectionName));
-            builder.Services.AddTransient<IRequiredShellsAssertion, RequiredShellsAssertion>();
-
-            builder.Services.AddSingleton(op =>
-            {
-                var baseUrlProvider = new BaseUrlProvider(op.GetService<ILogger<BaseUrlProvider>>() ??
-                                                          throw new InvalidOperationException(
-                                                              "ILogger must be available"));
-                return baseUrlProvider;
-            });
 
             // configure app pipeline
             var app = builder.Build();
@@ -156,7 +95,7 @@ namespace MnestixApi
                 app.UseHsts();
                 app.UseCors();
             }
-            
+
             app.UseOpenApi();
             app.UseSwaggerUi();
 
@@ -193,7 +132,7 @@ namespace MnestixApi
                 var baseUrlProvider = app.Services.GetService<BaseUrlProvider>()
                                       ?? throw new InvalidOperationException("BaseUrlProvider must be available");
                 using var scope = app.Services.CreateScope();
-                var requiredShellsAssertion = scope.ServiceProvider.GetService<IRequiredShellsAssertion>() 
+                var requiredShellsAssertion = scope.ServiceProvider.GetService<IRequiredShellsAssertion>()
                                               ?? throw new InvalidOperationException("RequiredShellsAssertion must be available");
                 var baseUrl = "http://localhost:5064/";
                 var serverUrls = builder.Configuration.GetValue<string?>("ServerUrls");

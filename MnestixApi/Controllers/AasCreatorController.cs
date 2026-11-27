@@ -57,22 +57,6 @@ public class AasCreatorController : ControllerBase
             overwrite,
             requestBody != null ? $"BlueprintsIds: {string.Join(", ", requestBody.BlueprintsIds ?? Enumerable.Empty<string>())}" : "no request body");
 
-        if (requestBody?.DefaultThumbnail != null && string.IsNullOrWhiteSpace(requestBody.DefaultThumbnail.Path))
-        {
-            return BadRequest("DefaultThumbnail.Path is required when DefaultThumbnail is provided.");
-        }
-
-        if (requestBody?.Extensions != null)
-        {
-            foreach (var (key, _) in requestBody.Extensions)
-            {
-                if (string.IsNullOrEmpty(key) || key.Length > 128)
-                {
-                    return BadRequest($"Extension name '{key}' must be between 1 and 128 characters.");
-                }
-            }
-        }
-
         var input = CreateAasParameters.FromRequest(requestBody);
 
         var aasCreationResult = await _aasCreatorService.CreateAasWithSubmodelsAsync(

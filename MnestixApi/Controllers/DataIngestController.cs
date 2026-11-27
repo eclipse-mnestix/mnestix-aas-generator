@@ -1,11 +1,9 @@
 ﻿using MnestixCore.AasGenerator.Interfaces;
 using MnestixCore.Dtos.AddDataToAas;
-using MnestixCore.Dtos.AppSettingsOptions;
 using MnestixCore.Errors;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Options;
 
 namespace MnestixApi.Controllers;
 
@@ -21,14 +19,12 @@ public class DataIngestController : ControllerBase
 {
     private readonly IAasGenerator _aasGenerator;
     private readonly ILogger<DataIngestController> _logger;
-    private readonly AasGeneratorOptions _aasGeneratorOptions;
 
     /// <inheritdoc />
-    public DataIngestController(IAasGenerator aasGenerator, ILogger<DataIngestController> logger, IOptions<AasGeneratorOptions> aasGeneratorOptions)
+    public DataIngestController(IAasGenerator aasGenerator, ILogger<DataIngestController> logger)
     {
         _aasGenerator = aasGenerator;
         _logger = logger;
-        _aasGeneratorOptions = aasGeneratorOptions.Value;
     }
 
     /// <summary>
@@ -46,18 +42,16 @@ public class DataIngestController : ControllerBase
     {
         _logger.LogInformation("invoked DataIngest/{AasId}/ with blueprintIds: {BlueprintIds}", base64EncodedAasId, string.Join(", ", requestBody.BlueprintsIds));
 
-        if (requestBody.BlueprintsIds.Count() > _aasGeneratorOptions.MaxPayloadLimit)
-        {
-            return BadRequest(
-                new AasGeneratorErrorDto(
-                    AasGeneratorErrorCode.InvalidInput,
-                    $"Too many blueprint IDs. Up to {_aasGeneratorOptions.MaxPayloadLimit} blueprints can be added at once.",
-                    null
-                )
-            );
-        }
-        
         var results = (await _aasGenerator.AddDataToAasAsync(base64EncodedAasId, requestBody.BlueprintsIds, requestBody.Data, requestBody.Language, requestBody.Debug)).ToList();
+        if (results.Count > 0
+            && results.All(result =>
+                !result.Success
+                && result.Error?.Code == AasGeneratorErrorCode.InvalidInput
+                && result.Error.Message.StartsWith("Too many blueprint IDs.", StringComparison.Ordinal)))
+        {
+            return BadRequest(results[0].Error);
+        }
+
         var responseBody = new AddDataToAasResponse
         {
             Results = results

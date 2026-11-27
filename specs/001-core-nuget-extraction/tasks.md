@@ -32,9 +32,9 @@ local package-mode validation.
 | ID | Task | Depends on | Trace | Status |
 |---|---|---|---|---|
 | T001 | Create private incubation repository and feature branch | - | D8 | partial - push blocked |
-| T002 | Create specification, architecture, plan, tasks, quickstart, and findings documents | T001 | US5 | in progress |
-| T003 | Add `.test-runs/` to `.gitignore` | T001 | R15 | in progress |
-| T004 | Commit the planning baseline | T002, T003 | P0 | pending |
+| T002 | Create specification, architecture, plan, tasks, quickstart, and findings documents | T001 | US5 | done |
+| T003 | Add `.test-runs/` to `.gitignore` | T001 | R15 | done |
+| T004 | Commit the planning baseline | T002, T003 | P0 | done |
 
 ## 2. Red contract tasks
 
@@ -56,19 +56,19 @@ local package-mode validation.
 | T203 | Complete XML documentation for supported interfaces | T106 | R4 | done |
 | T204 | Include license, XML docs, dependencies, and embedded resources | T201 | AC-N1, AC-N10 | done |
 | T205 | Run focused tests, library solution tests, pack inspection, and consumer tests | T201-T204 | TS-N1-TS-N4 | done |
-| T206 | Commit the green library package | T205 | P2 | in progress |
+| T206 | Commit the green library package | T205 | P2 | done |
 
 ## 4. API package-mode tasks
 
 | ID | Task | Depends on | Trace | Status |
 |---|---|---|---|---|
-| T301 | Add conditional exact-version PackageReference mode to the API and web tests | T206 | AC-N5 | pending |
-| T302 | Add the API solution/build boundary | T301 | D3 | pending |
-| T303 | Move only required reusable validation/orchestration behind existing interfaces | T301 | R7, R8 | pending |
-| T304 | Run controller and endpoint tests in package mode | T301-T303 | TS-N5, TS-N6 | pending |
-| T305 | Build/start the official BaSyx stack with the package-built API and run creation E2E | T304 | TS-N7 | pending |
-| T306 | Build the Docker image in package mode | T305 | V7 | pending |
-| T307 | Commit API package consumption | T304-T306 | P3 | pending |
+| T301 | Add conditional exact-version PackageReference mode to the API and web tests | T206 | AC-N5 | done |
+| T302 | Add the API solution/build boundary | T301 | D3 | done |
+| T303 | Move only required reusable validation/orchestration behind existing interfaces | T301 | R7, R8 | done |
+| T304 | Run controller and endpoint tests in package mode | T301-T303 | TS-N5, TS-N6 | done |
+| T305 | Build/start the official BaSyx stack with the package-built API and run creation E2E | T304 | TS-N7 | done |
+| T306 | Build the Docker image in package mode | T305 | V7 | done |
+| T307 | Commit API package consumption | T304-T306 | P3 | done |
 
 ## 5. Delivery tasks
 
@@ -107,3 +107,5 @@ unrelated refactoring, deprecated endpoint changes, or new observability.
 | 2026-11-25 | Initial task list |
 | 2026-11-26 | Completed and executed the red package contract; expected failures are retained under `.test-runs/` |
 | 2026-11-26 | Completed package metadata, DI registration, interface documentation, clean consumer validation, and the 470-test library suite |
+| 2026-11-26 | Added exact package-mode API restore, moved reusable guards behind library interfaces, and passed 476 core plus 81 web tests in both project and package modes |
+| 2026-11-26 | Built the package-consuming Docker image and completed the official BaSyx creation E2E with the expected `referredSemanticId` |

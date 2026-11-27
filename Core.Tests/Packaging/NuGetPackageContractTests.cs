@@ -85,6 +85,43 @@ public class NuGetPackageContractTests
         }
     }
 
+    [Test]
+    public void ApiPackageMode_UsesExactPackageInsteadOfCoreProject()
+    {
+        var repositoryRoot = FindRepositoryRoot();
+
+        foreach (var projectPath in new[]
+                 {
+                     Path.Combine(repositoryRoot, "MnestixApi", "MnestixApi.csproj"),
+                     Path.Combine(repositoryRoot, "Core.Tests", "Core.Tests.csproj"),
+                     Path.Combine(repositoryRoot, "Web.Tests", "Web.Tests.csproj")
+                 })
+        {
+            var project = XDocument.Load(projectPath);
+            var packageReference = project
+                .Descendants("PackageReference")
+                .SingleOrDefault(element => element.Attribute("Include")?.Value == "Mnestix.AasGenerator");
+            packageReference.Should().NotBeNull($"{Path.GetFileName(projectPath)} must support package mode");
+            packageReference!.Attribute("Version")?.Value.Should()
+                .Be("$(MnestixAasGeneratorPackageVersion)");
+            packageReference.Parent?.Attribute("Condition")?.Value.Should()
+                .Contain("UseMnestixAasGeneratorPackage");
+
+            var projectReference = project
+                .Descendants("ProjectReference")
+                .SingleOrDefault(element => element.Attribute("Include")?.Value.Contains("MnestixCore") == true);
+            projectReference.Should().NotBeNull();
+            projectReference!.Parent?.Attribute("Condition")?.Value.Should()
+                .Contain("UseMnestixAasGeneratorPackage");
+        }
+
+        var packageSolution = Path.Combine(repositoryRoot, "MnestixApi.Package.sln");
+        File.Exists(packageSolution).Should().BeTrue();
+        File.ReadAllText(packageSolution).Should().NotContain(
+            "MnestixCore.csproj",
+            "the API package solution must consume the NuGet artifact");
+    }
+
     private static string FindRepositoryRoot()
     {
         var directory = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);

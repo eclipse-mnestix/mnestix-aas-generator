@@ -32,7 +32,14 @@
   <ItemGroup>
     <ProjectReference Include="..\Core.Tests\Core.Tests.csproj" />
     <ProjectReference Include="..\MnestixApi\MnestixApi.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(UseMnestixAasGeneratorPackage)' != 'true'">
     <ProjectReference Include="..\MnestixCore\MnestixCore.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(UseMnestixAasGeneratorPackage)' == 'true'">
+    <PackageReference Include="Mnestix.AasGenerator" Version="$(MnestixAasGeneratorPackageVersion)" />
   </ItemGroup>
 
 </Project>
