@@ -122,6 +122,35 @@ public class NuGetPackageContractTests
             "the API package solution must consume the NuGet artifact");
     }
 
+    [Test]
+    public void DeliveryWorkflows_ValidateAndPublishTheExactPackageArtifact()
+    {
+        var repositoryRoot = FindRepositoryRoot();
+        var dockerfile = File.ReadAllText(Path.Combine(repositoryRoot, "Dockerfile"));
+        dockerfile.Should().Contain("ARG PACK_MNESTIX_AAS_GENERATOR=true");
+        dockerfile.Should().Contain("Mnestix.AasGenerator.$MNESTIX_AAS_GENERATOR_PACKAGE_VERSION.nupkg");
+
+        var validationWorkflow = File.ReadAllText(Path.Combine(
+            repositoryRoot,
+            ".github",
+            "workflows",
+            "package-validation.yml"));
+        validationWorkflow.Should().Contain("actions/upload-artifact@v4");
+        validationWorkflow.Should().Contain("actions/download-artifact@v4");
+        validationWorkflow.Should().Contain("MnestixApi.Package.sln");
+        validationWorkflow.Should().Contain("UseMnestixAasGeneratorPackage=true");
+        validationWorkflow.Should().Contain("PACK_MNESTIX_AAS_GENERATOR=false");
+
+        var publicationWorkflow = File.ReadAllText(Path.Combine(
+            repositoryRoot,
+            ".github",
+            "workflows",
+            "publish-nuget.yml"));
+        publicationWorkflow.Should().Contain("packages: write");
+        publicationWorkflow.Should().Contain("nuget.pkg.github.com");
+        publicationWorkflow.Should().Contain("dotnet nuget push");
+    }
+
     private static string FindRepositoryRoot()
     {
         var directory = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);

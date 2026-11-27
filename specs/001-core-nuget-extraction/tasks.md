@@ -74,12 +74,12 @@ local package-mode validation.
 
 | ID | Task | Depends on | Trace | Status |
 |---|---|---|---|---|
-| T401 | Add reusable library artifact workflow | T307 | AC-N10 | pending |
-| T402 | Add manual/tag GitHub Packages publication | T401 | D6 | pending |
-| T403 | Add API package-consumer and container workflow | T401 | AC-N10 | pending |
-| T404 | Verify README examples through the consumer project | T403 | AC-N9 | pending |
-| T405 | Update findings, verification tables, and change logs | T404 | AC-N11 | pending |
-| T406 | Commit delivery automation and documentation | T401-T405 | P4 | pending |
+| T401 | Add reusable library artifact workflow | T307 | AC-N10 | done |
+| T402 | Add manual/tag GitHub Packages publication | T401 | D6 | done |
+| T403 | Add API package-consumer and container workflow | T401 | AC-N10 | done |
+| T404 | Verify README examples through the consumer project | T403 | AC-N9 | done |
+| T405 | Update findings, verification tables, and change logs | T404 | AC-N11 | done |
+| T406 | Commit delivery automation and documentation | T401-T405 | P4 | done |
 | T407 | Push all commits after GitHub workflow permission is available | T406 | O1 | blocked |
 
 ## 6. Non-goals / out of scope
@@ -109,3 +109,4 @@ unrelated refactoring, deprecated endpoint changes, or new observability.
 | 2026-11-26 | Completed package metadata, DI registration, interface documentation, clean consumer validation, and the 470-test library suite |
 | 2026-11-26 | Added exact package-mode API restore, moved reusable guards behind library interfaces, and passed 476 core plus 81 web tests in both project and package modes |
 | 2026-11-26 | Built the package-consuming Docker image and completed the official BaSyx creation E2E with the expected `referredSemanticId` |
+| 2026-11-26 | Added retained package artifacts, exact-artifact API/container validation, and manual or prerelease-tag GitHub Packages publication |

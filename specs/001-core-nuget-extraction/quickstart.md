@@ -20,11 +20,9 @@ registers the library once, configures repository and generator options, and
 injects only the narrow capability interface it needs. The first package is a
 prerelease and is not published to nuget.org. Normal continuous integration
 retains it as an artifact; a maintainer may publish it manually or with a
-prerelease tag. The examples in this document are the intended contract and
-are not yet verified until the package-consumer test is implemented. No API
-key, GitHub token, repository credential, or production URL belongs in source
-control. The final implementation will replace the placeholders below with
-the exact option names and commands exercised by automated tests.
+prerelease tag. The examples in this document are verified by the clean
+package-consumer test. No API key, GitHub token, repository credential, or
+production URL belongs in source control.
 
 ## 1. Build the local package
 

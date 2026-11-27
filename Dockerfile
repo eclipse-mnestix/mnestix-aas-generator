@@ -9,15 +9,20 @@ ARG TARGETARCH
 ARG BUILD_CONFIGURATION=Release
 ARG BUILD_DATE
 ARG MNESTIX_AAS_GENERATOR_PACKAGE_VERSION=1.7.0-alpha.docker
+ARG PACK_MNESTIX_AAS_GENERATOR=true
 WORKDIR /src
 COPY ["MnestixCore/MnestixCore.csproj", "MnestixCore/"]
 RUN dotnet restore "./MnestixCore/MnestixCore.csproj" -a $TARGETARCH
 COPY . .
-RUN dotnet pack "./MnestixCore/MnestixCore.csproj" \
-    -c $BUILD_CONFIGURATION \
-    --no-restore \
-    -o "/src/artifacts/packages" \
-    -p:PackageVersion=$MNESTIX_AAS_GENERATOR_PACKAGE_VERSION
+RUN if [ "$PACK_MNESTIX_AAS_GENERATOR" = "true" ]; then \
+        dotnet pack "./MnestixCore/MnestixCore.csproj" \
+        -c $BUILD_CONFIGURATION \
+        --no-restore \
+        -o "/src/artifacts/packages" \
+        -p:PackageVersion=$MNESTIX_AAS_GENERATOR_PACKAGE_VERSION; \
+    else \
+        test -f "/src/artifacts/packages/Mnestix.AasGenerator.$MNESTIX_AAS_GENERATOR_PACKAGE_VERSION.nupkg"; \
+    fi
 RUN dotnet restore "./MnestixApi.Package.sln" \
     --configfile "./NuGet.Package.config" \
     -a $TARGETARCH \

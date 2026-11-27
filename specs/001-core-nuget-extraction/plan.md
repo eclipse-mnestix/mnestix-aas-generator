@@ -99,9 +99,12 @@ that do not block an acceptance criterion.
 | Current branch starts at current `origin/dev` | `git status -sb`, branch and log inspection | 2026-11-25 |
 | Existing tests are separated into core and web projects | solution and project inspection | 2026-11-25 |
 | Official Compose stack exists for BaSyx E2E | inspected `docker-compose/compose.dev.go.yml` | 2026-11-25 |
+| Exact package consumption | package-mode restore/test, assets inspection, Docker build, and BaSyx creation E2E | 2026-11-26 |
+| Delivery definitions | workflow contract test plus local YAML syntax validation | 2026-11-26 |
 
 ## Change log
 
 | Date | Change |
 |---|---|
 | 2026-11-25 | Initial phased plan |
+| 2026-11-26 | Completed local P3 validation and added P4 artifact/publication workflows |
