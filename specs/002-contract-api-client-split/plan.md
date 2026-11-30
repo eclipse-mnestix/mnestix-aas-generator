@@ -46,7 +46,7 @@ findings backlog.
 | RG1 | Each test names the boundary defect it prevents. |
 | RG2 | New contract tests execute and fail before the production project is added. |
 | RG3 | Existing controller tests characterize REST behavior before controller changes. |
-| RG4 | The in-process and HTTP adapters are implemented independently against the same contract. |
+| RG4 | Focused adapter tests execute red immediately before each adapter implementation. |
 | RG5 | Package and E2E validation happen only after targeted suites pass. |
 
 ## 3. Validation ladder

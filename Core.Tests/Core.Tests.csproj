@@ -30,10 +30,12 @@
   </ItemGroup>
 
   <ItemGroup Condition="'$(UseMnestixAasGeneratorPackage)' != 'true'">
+    <ProjectReference Include="..\Mnestix.AasGenerator.Interface\Mnestix.AasGenerator.Interface.csproj" />
     <ProjectReference Include="..\MnestixCore\MnestixCore.csproj" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(UseMnestixAasGeneratorPackage)' == 'true'">
+    <PackageReference Include="Mnestix.AasGenerator.Interface" Version="$(MnestixAasGeneratorPackageVersion)" />
     <PackageReference Include="Mnestix.AasGenerator" Version="$(MnestixAasGeneratorPackageVersion)" />
   </ItemGroup>
 

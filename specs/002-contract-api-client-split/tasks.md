@@ -39,12 +39,12 @@ exists on the private feature branch.
 
 | ID | Task | Depends on | Trace | Status |
 |---|---|---|---|---|
-| T101 | Add package metadata and dependency-direction tests | T004 | AC1, AC7 | pending |
-| T102 | Add facade shape and type-ownership tests | T004 | R5-R12 | pending |
-| T103 | Add DI interchangeability tests | T004 | AC2, AC3 | pending |
-| T104 | Add representative controlled-HTTP tests | T004 | AC4 | pending |
-| T105 | Execute and retain expected red evidence | T101-T104 | RG2 | pending |
-| T106 | Commit the red contract | T105 | P1 | pending |
+| T101 | Add package metadata and dependency-direction tests | T004 | AC1, AC7 | done |
+| T102 | Add facade shape and type-ownership tests | T004 | R5-R12 | done |
+| T103 | Add in-process DI registration test | T004 | AC2 | done |
+| T104 | Add the missing API-client project boundary assertion | T004 | AC3, AC7 | done |
+| T105 | Execute and retain expected red evidence | T101-T104 | RG2 | done |
+| T106 | Commit the red contract | T105 | P1 | done |
 
 ## 3. Interface package tasks
 
@@ -71,11 +71,11 @@ exists on the private feature branch.
 
 | ID | Task | Depends on | Trace | Status |
 |---|---|---|---|---|
-| T401 | Create `Mnestix.AasGenerator.ApiClient` | T205 | R3, R4 | pending |
-| T402 | Implement all v2 routes and shared JSON models | T401 | CAP1-CAP7 | pending |
-| T403 | Implement API-key support and external-handler composition | T401 | R13, R14 | pending |
-| T404 | Translate HTTP failures to shared exceptions | T402 | TD3, ER1-ER7 | pending |
-| T405 | Run route, body, auth, malformed-body, and error tests | T402-T404 | AC4 | pending |
+| T401 | Create `Mnestix.AasGenerator.ApiClient` scaffolding | T205 | R3, R4 | pending |
+| T402 | Add and execute failing route, body, auth, malformed-body, and error tests | T401 | AC4, RG2 | pending |
+| T403 | Implement all v2 routes and shared JSON models | T402 | CAP1-CAP7 | pending |
+| T404 | Implement API-key support and external-handler composition | T402 | R13, R14 | pending |
+| T405 | Translate HTTP failures to shared exceptions and make the focused tests green | T403-T404 | TD3, ER1-ER7 | pending |
 | T406 | Commit the API client | T405 | P4 | pending |
 
 ## 6. Delivery tasks
@@ -111,3 +111,4 @@ No task is currently blocked.
 |---|---|
 | 2026-11-30 | Initial executable task list |
 | 2026-11-30 | Completed the planning baseline and passed the eight-document mechanical gate |
+| 2026-11-30 | Added the interface scaffold and retained three expected red package-contract failures |

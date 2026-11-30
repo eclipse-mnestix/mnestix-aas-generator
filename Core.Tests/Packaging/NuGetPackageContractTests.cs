@@ -3,6 +3,7 @@ using System.Xml.Linq;
 using FluentAssertions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Mnestix.AasGenerator.Interface;
 using MnestixCore.AasCreator.Interfaces;
 using MnestixCore.AasGenerator.Interfaces;
 using MnestixCore.ConfigurationService.Interfaces;
@@ -14,6 +15,24 @@ namespace Core.Tests.Packaging;
 
 public class NuGetPackageContractTests
 {
+    private static readonly string[] SharedFacadeOperations =
+    [
+        "AddDataToAasAsync",
+        "CreateAasAsync",
+        "CreateBlueprintAsync",
+        "CreateTemplateAsync",
+        "DeleteBlueprintAsync",
+        "GenerateAasIdsAsync",
+        "GenerateSubmodelAsync",
+        "GenerateSubmodelIdsAsync",
+        "GetAllBlueprintsAsync",
+        "GetAllTemplatesAsync",
+        "GetBlueprintAsync",
+        "GetIdGenerationSettingsAsync",
+        "PatchIdGenerationSettingAsync",
+        "UpdateBlueprintAsync"
+    ];
+
     private static readonly Type[] ControllerFacingCapabilities =
     [
         typeof(IAasCreatorService),
@@ -47,6 +66,85 @@ public class NuGetPackageContractTests
             Property("PackageLicenseExpression").Should().Be("MIT");
             Property("RepositoryUrl").Should().Be("https://github.com/eclipse-mnestix/mnestix-aas-generator");
         });
+    }
+
+    [Test]
+    public void SharedFacade_DeclaresEveryNonDeprecatedV2Operation()
+    {
+        var operationNames = typeof(IAasGeneratorClient)
+            .GetMethods()
+            .Select(method => method.Name)
+            .Order()
+            .ToArray();
+
+        operationNames.Should().Equal(SharedFacadeOperations);
+    }
+
+    [Test]
+    public void AddMnestixAasGenerator_RegistersSharedFacade()
+    {
+        var extensionType = typeof(IAasGenerator).Assembly.GetType(
+            "MnestixCore.DependencyInjection.MnestixAasGeneratorServiceCollectionExtensions");
+        var registrationMethod = extensionType!.GetMethod(
+            "AddMnestixAasGenerator",
+            BindingFlags.Public | BindingFlags.Static,
+            [typeof(IServiceCollection), typeof(IConfiguration)]);
+        var services = new ServiceCollection();
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["RepositoryOpenIdConnect:EnableRepositoryOpenIdAuth"] = "false"
+            })
+            .Build();
+
+        registrationMethod!.Invoke(null, [services, configuration]);
+
+        using var provider = services.BuildServiceProvider();
+        using var scope = provider.CreateScope();
+        scope.ServiceProvider.GetService<IAasGeneratorClient>().Should().NotBeNull();
+    }
+
+    [Test]
+    public void ThreePackageProjects_DefineCoordinatedPackageBoundaries()
+    {
+        var repositoryRoot = FindRepositoryRoot();
+        var interfaceProject = XDocument.Load(Path.Combine(
+            repositoryRoot,
+            "Mnestix.AasGenerator.Interface",
+            "Mnestix.AasGenerator.Interface.csproj"));
+        var implementationProject = XDocument.Load(Path.Combine(
+            repositoryRoot,
+            "MnestixCore",
+            "MnestixCore.csproj"));
+        var apiClientPath = Path.Combine(
+            repositoryRoot,
+            "Mnestix.AasGenerator.ApiClient",
+            "Mnestix.AasGenerator.ApiClient.csproj");
+
+        File.Exists(apiClientPath).Should().BeTrue(
+            "the remote implementation must be independently packageable");
+
+        string? Property(XDocument project, string name) => project
+            .Descendants(name)
+            .Select(element => element.Value)
+            .FirstOrDefault();
+
+        Property(interfaceProject, "PackageId").Should().Be("Mnestix.AasGenerator.Interface");
+        Property(implementationProject, "PackageId").Should().Be("Mnestix.AasGenerator");
+
+        var interfaceReferences = interfaceProject
+            .Descendants("ProjectReference")
+            .Concat(interfaceProject.Descendants("PackageReference"))
+            .Select(element => element.Attribute("Include")?.Value)
+            .Where(value => value != null)
+            .ToArray();
+        interfaceReferences.Should().NotContain("Mnestix.AasGenerator");
+        interfaceReferences.Should().NotContain("Mnestix.AasGenerator.ApiClient");
+        interfaceReferences.Should().NotContain("Microsoft.AspNetCore.Mvc");
+
+        var apiClientProject = XDocument.Load(apiClientPath);
+        Property(apiClientProject, "PackageId").Should().Be("Mnestix.AasGenerator.ApiClient");
+        Property(apiClientProject, "VersionPrefix").Should().Be("1.7.0");
     }
 
     [Test]
