@@ -1,0 +1,113 @@
+---
+title: Shared contract and API client split - task list
+date: 2026-11-30
+owner: Mnestix AAS Generator maintainers
+reviewer: feature owner
+status: draft
+audience: internal - executable checklist with acceptance traceability
+reading-time: 4 min
+subject: The implementation tasks and dependencies for the three-package split
+---
+
+# Shared contract and API client split - task list
+
+## Executive Summary
+
+This task list turns the agreed architecture into six reviewable commits. Work
+starts with a documentation baseline and a deliberately failing package
+contract. The interface package is then made green before either implementation
+is changed. The in-process facade and controller migration form one increment
+because existing web tests are the behavior guard for that boundary. The HTTP
+client follows as an independent adapter with controlled-handler tests.
+Coordinated packaging and delivery are last, after both implementations are
+individually green. Each task maps to a specification criterion or transport
+decision. Tasks that improve style without enabling interchangeability are
+excluded and recorded in `findings-backlog.md`. A phase is complete only when
+its tests have retained evidence, its task statuses are updated, and its commit
+exists on the private feature branch.
+
+## 1. Planning tasks
+
+| ID | Task | Depends on | Trace | Status |
+|---|---|---|---|---|
+| T001 | Map existing interfaces to v2 endpoints | - | TD1, R6 | done |
+| T002 | Agree facade, failure, namespace, package, and auth decisions | T001 | TD1-TD8 | done |
+| T003 | Create the feature document set and decision log | T002 | US5, US6 | done |
+| T004 | Run the document gate and commit the baseline | T003 | P0 | done |
+
+## 2. Red contract tasks
+
+| ID | Task | Depends on | Trace | Status |
+|---|---|---|---|---|
+| T101 | Add package metadata and dependency-direction tests | T004 | AC1, AC7 | pending |
+| T102 | Add facade shape and type-ownership tests | T004 | R5-R12 | pending |
+| T103 | Add DI interchangeability tests | T004 | AC2, AC3 | pending |
+| T104 | Add representative controlled-HTTP tests | T004 | AC4 | pending |
+| T105 | Execute and retain expected red evidence | T101-T104 | RG2 | pending |
+| T106 | Commit the red contract | T105 | P1 | pending |
+
+## 3. Interface package tasks
+
+| ID | Task | Depends on | Trace | Status |
+|---|---|---|---|---|
+| T201 | Create `Mnestix.AasGenerator.Interface` | T106 | R1, R4 | pending |
+| T202 | Add `IAasGeneratorClient`, typed errors, and XML docs | T201 | R5, R10 | pending |
+| T203 | Move the required public model graph while preserving namespaces | T201 | R9, R11 | pending |
+| T204 | Add and run an interface-only consumer | T202-T203 | AC1 | pending |
+| T205 | Commit the shared package | T204 | P2 | pending |
+
+## 4. In-process facade tasks
+
+| ID | Task | Depends on | Trace | Status |
+|---|---|---|---|---|
+| T301 | Add the facade adapter over existing services | T205 | AC2, AC5 | pending |
+| T302 | Normalize logic failures to shared exceptions | T301 | TD3, ER1-ER7 | pending |
+| T303 | Register the facade from the logic package | T301 | R7 | pending |
+| T304 | Make v2 controllers delegate to the facade | T302-T303 | R15 | pending |
+| T305 | Run logic and existing web tests | T304 | AC5, AC6 | pending |
+| T306 | Commit the in-process facade | T305 | P3 | pending |
+
+## 5. API-client tasks
+
+| ID | Task | Depends on | Trace | Status |
+|---|---|---|---|---|
+| T401 | Create `Mnestix.AasGenerator.ApiClient` | T205 | R3, R4 | pending |
+| T402 | Implement all v2 routes and shared JSON models | T401 | CAP1-CAP7 | pending |
+| T403 | Implement API-key support and external-handler composition | T401 | R13, R14 | pending |
+| T404 | Translate HTTP failures to shared exceptions | T402 | TD3, ER1-ER7 | pending |
+| T405 | Run route, body, auth, malformed-body, and error tests | T402-T404 | AC4 | pending |
+| T406 | Commit the API client | T405 | P4 | pending |
+
+## 6. Delivery tasks
+
+| ID | Task | Depends on | Trace | Status |
+|---|---|---|---|---|
+| T501 | Pack and inspect all three exact-version packages | T306, T406 | AC7 | pending |
+| T502 | Add clean consumers for interface, logic, and API client | T501 | AC1-AC3 | pending |
+| T503 | Update package-mode API restore, Docker, and workflows | T501 | AC8 | pending |
+| T504 | Update package READMEs and quickstart examples | T502 | AC9 | pending |
+| T505 | Run full suites, Docker validation, and BaSyx E2E | T503-T504 | AC10 | pending |
+| T506 | Commit delivery changes and push the private branch | T505 | P5 | pending |
+
+## 7. Non-goals / out of scope
+
+No task may add public publication, deprecated facade operations, JSON
+replacement, broad cancellation propagation, or unrelated refactoring.
+
+## 8. Open points
+
+No task is currently blocked.
+
+## Verified
+
+| What | How | When |
+|---|---|---|
+| Task dependencies follow the phase plan | cross-checked against `plan.md` P0-P5 | 2026-11-30 |
+| Every production task maps to an accepted requirement or decision | manual traceability review | 2026-11-30 |
+
+## Change log
+
+| Date | Change |
+|---|---|
+| 2026-11-30 | Initial executable task list |
+| 2026-11-30 | Completed the planning baseline and passed the eight-document mechanical gate |
