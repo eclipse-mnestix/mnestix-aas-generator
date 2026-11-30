@@ -99,18 +99,19 @@ deprecated endpoints, public nuget.org installation, or repository setup.
 
 ## 7. Open points
 
-The exact namespaces and method signatures shown here remain intended until the
-red contract tests are committed.
+Stable public release and registry details remain undecided.
 
 ## Verified
 
 | What | How | When |
 |---|---|---|
 | Package names and implementation selection | confirmed by feature owner | 2026-11-30 |
-| Code and commands | not yet verified; consumer tests are T204 and T502 | - |
+| Interface package creation | `dotnet pack` produced `Mnestix.AasGenerator.Interface.1.7.0-alpha.local.nupkg` | 2026-11-30 |
+| Interface-only consumption | clean local-package restore and one passing consumer test | 2026-11-30 |
 
 ## Change log
 
 | Date | Change |
 |---|---|
 | 2026-11-30 | Initial intended consumer workflow |
+| 2026-11-30 | Verified the shared package and interface-only consumer |

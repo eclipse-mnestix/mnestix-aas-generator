@@ -50,11 +50,11 @@ exists on the private feature branch.
 
 | ID | Task | Depends on | Trace | Status |
 |---|---|---|---|---|
-| T201 | Create `Mnestix.AasGenerator.Interface` | T106 | R1, R4 | pending |
-| T202 | Add `IAasGeneratorClient`, typed errors, and XML docs | T201 | R5, R10 | pending |
-| T203 | Move the required public model graph while preserving namespaces | T201 | R9, R11 | pending |
-| T204 | Add and run an interface-only consumer | T202-T203 | AC1 | pending |
-| T205 | Commit the shared package | T204 | P2 | pending |
+| T201 | Create `Mnestix.AasGenerator.Interface` | T106 | R1, R4 | done |
+| T202 | Add `IAasGeneratorClient`, typed errors, and XML docs | T201 | R5, R10 | done |
+| T203 | Move the required public model graph while preserving namespaces | T201 | R9, R11 | done |
+| T204 | Add and run an interface-only consumer | T202-T203 | AC1 | done |
+| T205 | Commit the shared package | T204 | P2 | done |
 
 ## 4. In-process facade tasks
 
@@ -112,3 +112,4 @@ No task is currently blocked.
 | 2026-11-30 | Initial executable task list |
 | 2026-11-30 | Completed the planning baseline and passed the eight-document mechanical gate |
 | 2026-11-30 | Added the interface scaffold and retained three expected red package-contract failures |
+| 2026-11-30 | Added the 14-operation shared facade, typed errors, extracted model graph, and passing package consumer |

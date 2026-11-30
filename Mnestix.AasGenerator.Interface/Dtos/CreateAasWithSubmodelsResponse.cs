@@ -14,17 +14,17 @@ public class CreateAasResponse
     /// The assetId, e.g.:https://domain.biz/xdtzq0F
     /// </summary>
     public string AssetId { get; init; } = null!;
-    
+
     /// <summary>
     /// The assetId encoded in base64
     /// </summary>
     public string Base64EncodedAssetId { get; init; } = null!;
-    
+
     /// <summary>
     /// The aasId, e.g.: aas_xdtzq0F
     /// </summary>
     public string AasId { get; init; } = null!;
-    
+
     /// <summary>
     /// The aasId encoded in base64
     /// </summary>
@@ -34,7 +34,7 @@ public class CreateAasResponse
     /// Repository URL where the AAS gets stored.
     /// </summary>
     public string AasRepoUrl { get; init; } = null!;
-    
+
     /// <summary>
     /// Results from submodel generation. Empty if no submodels were requested.
     /// </summary>
