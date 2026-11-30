@@ -1,5 +1,6 @@
 ﻿using Microsoft.Extensions.Options;
 using MnestixCore.AasCreator.Interfaces;
+using MnestixCore.AasGenerator;
 using MnestixCore.AasGenerator.Interfaces;
 using MnestixCore.Dtos.AppSettingsOptions;
 using MnestixCore.Errors;
@@ -25,6 +26,12 @@ public class AasCreatorService(
     public async Task<AasCreationResult> CreateAasAsync(string assetIdShortParam, string? globalAssetId = null, AasCreationOptions? options = null, string? aasId = null)
     {
         var aasIds = await aasIdGeneratorService.GenerateAasIdsAsync(assetIdShortParam, globalAssetId, aasId);
+        var validationError = ValidateMetadata(options);
+        if (validationError != null)
+        {
+            return new AasCreationResult(aasIds, AasCreationStatus.GenerationFailed, validationError);
+        }
+
         var base64EncodedAasId = Base64StringDeAndEncoder.EncodeTo64(aasIds.aasId);
 
         var aasIdAlreadyExists = await IsAasIdAlreadyExisting(base64EncodedAasId);
@@ -66,6 +73,16 @@ public class AasCreatorService(
         bool overwrite = false)
     {
         var aasIds = await aasIdGeneratorService.GenerateAasIdsAsync(assetIdShortParam, input?.GlobalAssetId, input?.AasId);
+        var validationError = ValidateMetadata(input?.Metadata);
+        if (validationError != null)
+        {
+            return new AasCreationWithSubmodelsResult(
+                aasIds,
+                AasCreationStatus.GenerationFailed,
+                Enumerable.Empty<AasGeneratorResult>(),
+                errorMessage: validationError);
+        }
+
         var base64EncodedAasId = Base64StringDeAndEncoder.EncodeTo64(aasIds.aasId);
         var shellPath = $"{_repoProxyOptions.AasPath}/{base64EncodedAasId}";
 
@@ -106,6 +123,30 @@ public class AasCreatorService(
             AasCreationStatus.Created,
             builtResults,
             repoProxyClient.GetAasRepositoryUrl());
+    }
+
+    private static string? ValidateMetadata(AasCreationOptions? metadata)
+    {
+        if (metadata?.DefaultThumbnail != null
+            && string.IsNullOrWhiteSpace(metadata.DefaultThumbnail.Path))
+        {
+            return "DefaultThumbnail.Path is required when DefaultThumbnail is provided.";
+        }
+
+        if (metadata?.Extensions == null)
+        {
+            return null;
+        }
+
+        foreach (var (name, _) in metadata.Extensions)
+        {
+            if (string.IsNullOrEmpty(name) || name.Length > 128)
+            {
+                return $"Extension name '{name}' must be between 1 and 128 characters.";
+            }
+        }
+
+        return null;
     }
 
     /// <summary>

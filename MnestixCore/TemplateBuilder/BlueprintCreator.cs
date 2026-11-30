@@ -2,6 +2,7 @@
 using Microsoft.Extensions.Options;
 using MnestixCore.Dtos;
 using MnestixCore.Dtos.AppSettingsOptions;
+using MnestixCore.Errors;
 using MnestixCore.RepoProxyClient.Interfaces;
 using MnestixCore.Shared;
 using MnestixCore.TemplateBuilder.Interfaces;
@@ -22,6 +23,7 @@ public class BlueprintCreator : IBlueprintCreator
     private readonly string _submodelBlueprintsApiUrl;
     private readonly Func<string, RestClient> _restClientFactory;
     private readonly TimeProvider _timeProvider;
+    private readonly IBlueprintValidator _blueprintValidator;
 
     public BlueprintCreator(
         IRepoProxyClient repoProxyClient,
@@ -29,7 +31,8 @@ public class BlueprintCreator : IBlueprintCreator
         IOptions<RepoProxyOptions> repoProxyOptions,
         ILogger<BlueprintCreator> logger,
         TimeProvider timeProvider,
-        Func<string, RestClient>? restClientFactory = null)
+        Func<string, RestClient>? restClientFactory = null,
+        IBlueprintValidator? blueprintValidator = null)
     {
         ArgumentNullException.ThrowIfNull(configurationOptions);
 
@@ -40,6 +43,7 @@ public class BlueprintCreator : IBlueprintCreator
         _logger = logger;
         _timeProvider = timeProvider;
         _restClientFactory = restClientFactory ?? (url => new RestClient(url));
+        _blueprintValidator = blueprintValidator ?? new BlueprintValidator();
     }
 
     /// <inheritdoc />
@@ -48,6 +52,7 @@ public class BlueprintCreator : IBlueprintCreator
         _logger.LogInformation("CreateBlueprintInAasAsync called");
 
         var blueprint = JsonHelper.ParseWithoutDateUpgrade(templateSubmodel);
+        ValidateBlueprint(blueprint);
         SetAasKindToInstance(ref blueprint);
 
         var submodelIdShort = (string)blueprint.SelectToken("idShort")!;
@@ -77,7 +82,7 @@ public class BlueprintCreator : IBlueprintCreator
             await PostToBlueprintsApiAsync(blueprint);
         }
 
-        
+
 
         _logger.LogInformation("CreateNewSubmodelInBlueprintAasAsync - return new submodelId: {SubmodelId}",
             submodelId);
@@ -88,6 +93,7 @@ public class BlueprintCreator : IBlueprintCreator
     public async Task UpdateSubmodelInBlueprintAasAsync(string submodel, string submodelId)
     {
         _logger.LogInformation("UpdateSubmodelInBlueprintAasAsync called");
+        ValidateBlueprint(JsonHelper.ParseWithoutDateUpgrade(submodel));
 
         if (string.IsNullOrWhiteSpace(_submodelBlueprintsApiUrl))
         {
@@ -101,6 +107,15 @@ public class BlueprintCreator : IBlueprintCreator
         }
 
         _logger.LogInformation("UpdateSubmodelInBlueprintAasAsync - done");
+    }
+
+    private void ValidateBlueprint(JObject blueprint)
+    {
+        var validationErrors = _blueprintValidator.Validate(blueprint);
+        if (validationErrors.Count > 0)
+        {
+            throw new BlueprintValidationException(validationErrors);
+        }
     }
 
     /// <inheritdoc />

@@ -1,26 +1,32 @@
 ﻿namespace MnestixCore.TemplateBuilder.Interfaces;
 
+/// <summary>
+/// Persists and removes Mnestix Blueprints in the configured Blueprint source.
+/// </summary>
+/// <remarks>
+/// Implementations use the configured remote Blueprint API when present;
+/// otherwise they write to the Blueprint AAS through the repository adapter.
+/// </remarks>
 public interface IBlueprintCreator
 {
     /// <summary>
-    /// Creates a new submodel (kind: instance) and PUTs it into the blueprint AAS.
+    /// Converts the supplied Submodel Template JSON into a Blueprint and persists it.
     /// </summary>
-    /// <param name="submodel">The default submodel from which a blueprint must be created.</param>
-    /// <returns>Submodel identifier</returns>
+    /// <param name="submodel">A complete Submodel JSON document used as the Blueprint source.</param>
+    /// <returns>The identifier assigned to the persisted Blueprint.</returns>
+    /// <exception cref="ArgumentException">The source does not contain required identification data.</exception>
     Task<string> CreateNewSubmodelInBlueprintAasAsync(string submodel);
 
     /// <summary>
-    /// Updates a submodel.
-    /// The SubmodelIdShort of the submodel content is used to identify the submodel in the blueprint AAS to update.
+    /// Replaces an existing Blueprint in the configured Blueprint source.
     /// </summary>
-    /// <param name="submodel">The submodel as json</param>
-    /// <param name="submodelId">The id of the submodel</param>
+    /// <param name="submodel">The complete replacement Blueprint JSON.</param>
+    /// <param name="submodelId">The unencoded identifier of the Blueprint to replace.</param>
     Task UpdateSubmodelInBlueprintAasAsync(string submodel, string submodelId);
 
     /// <summary>
-    /// Deletes a submodel.
-    /// The SubmodelIdShort of the submodel content is used to identify the submodel in the blueprint AAS to delete.
+    /// Deletes an existing Blueprint from the configured Blueprint source.
     /// </summary>
-    /// <param name="submodelId">The id of the submodel base64 encoded</param>
+    /// <param name="submodelIdBase64Encoded">The Base64 URL-safe encoded Blueprint identifier.</param>
     Task DeleteSubmodelInBlueprintAasAsync(string submodelIdBase64Encoded);
 }

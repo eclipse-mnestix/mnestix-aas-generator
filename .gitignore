@@ -485,4 +485,6 @@ $RECYCLE.BIN/
 
 # AI generated files
 .claude/
-specs/
+
+# Persistent local test evidence
+.test-runs/
