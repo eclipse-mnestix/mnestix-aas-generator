@@ -149,6 +149,17 @@ public class NuGetPackageContractTests
         publicationWorkflow.Should().Contain("packages: write");
         publicationWorkflow.Should().Contain("nuget.pkg.github.com");
         publicationWorkflow.Should().Contain("dotnet nuget push");
+
+        var existingApiWorkflow = File.ReadAllText(Path.Combine(
+            repositoryRoot,
+            ".github",
+            "workflows",
+            "docker-build.yml"));
+        existingApiWorkflow.Should().Contain("dotnet restore MnestixApi.sln");
+        existingApiWorkflow.Should().Contain(
+            "dotnet build MnestixApi.sln --no-restore --configuration Release");
+        existingApiWorkflow.Should().Contain(
+            "dotnet test MnestixApi.sln --no-build --verbosity normal --configuration Release");
     }
 
     private static string FindRepositoryRoot()
