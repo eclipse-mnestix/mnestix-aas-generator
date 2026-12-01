@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Mnestix.AasGenerator.Interface;
 using MnestixCore.AasCreator.Interfaces;
 using MnestixCore.AasGenerator.Interfaces;
 using MnestixCore.ConfigurationService.Interfaces;
@@ -40,7 +41,8 @@ public class PackageConsumerTests
             typeof(ITemplateCreator),
             typeof(ITemplateProvider),
             typeof(IAasIdGeneratorService),
-            typeof(IConfigurationService)
+            typeof(IConfigurationService),
+            typeof(IAasGeneratorClient)
         ];
 
         foreach (var capability in capabilities)

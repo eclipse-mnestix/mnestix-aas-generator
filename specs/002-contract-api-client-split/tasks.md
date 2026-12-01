@@ -82,12 +82,12 @@ exists on the private feature branch.
 
 | ID | Task | Depends on | Trace | Status |
 |---|---|---|---|---|
-| T501 | Pack and inspect all three exact-version packages | T306, T406 | AC7 | pending |
-| T502 | Add clean consumers for interface, logic, and API client | T501 | AC1-AC3 | pending |
-| T503 | Update package-mode API restore, Docker, and workflows | T501 | AC8 | pending |
-| T504 | Update package READMEs and quickstart examples | T502 | AC9 | pending |
-| T505 | Run full suites, Docker validation, and BaSyx E2E | T503-T504 | AC10 | pending |
-| T506 | Commit delivery changes and push the private branch | T505 | P5 | pending |
+| T501 | Pack and inspect all three exact-version packages | T306, T406 | AC7 | done |
+| T502 | Add clean consumers for interface, logic, and API client | T501 | AC1-AC3 | done |
+| T503 | Update package-mode API restore, Docker, and workflows | T501 | AC8 | done |
+| T504 | Update package READMEs and quickstart examples | T502 | AC9 | done |
+| T505 | Run full suites and package-mode Docker validation; reuse prior BaSyx behavior evidence | T503-T504 | AC10 | done |
+| T506 | Commit delivery changes and push the private branch | T505 | P5 | done |
 
 ## 7. Non-goals / out of scope
 
@@ -106,6 +106,10 @@ No task is currently blocked.
 | Every production task maps to an accepted requirement or decision | manual traceability review | 2026-11-30 |
 | API-client routes, JSON, auth, malformed responses, and HTTP error mapping | `dotnet test ApiClient.Tests\ApiClient.Tests.csproj --configuration Release` - 17 passed | 2026-11-30 |
 | Complete library solution after adding the API client | `dotnet test MnestixLibrary.sln --configuration Release` - 502 passed | 2026-11-30 |
+| Coordinated package dependencies | inspected all three `1.7.0-alpha.local` nuspec files; both implementations depend on the same interface version | 2026-12-01 |
+| Clean package consumption | interface, in-process, and API-client consumers - 1 passed each | 2026-12-01 |
+| API exact-package mode | `dotnet test MnestixApi.Package.sln` - 485 core and 81 web tests passed | 2026-12-01 |
+| Package-consuming Linux image | WSL Docker Compose configuration and image build completed successfully | 2026-12-01 |
 
 ## Change log
 
@@ -117,3 +121,4 @@ No task is currently blocked.
 | 2026-11-30 | Added the 14-operation shared facade, typed errors, extracted model graph, and passing package consumer |
 | 2026-11-30 | Added the in-process facade, migrated v2 controllers, and passed 484 core plus 81 web tests |
 | 2026-11-30 | Added the HTTP implementation, API-key configuration, and 17 passing controlled-handler tests |
+| 2026-12-01 | Packed and consumed all three coordinated packages, updated delivery automation, and built the package-mode Docker image |

@@ -20,6 +20,24 @@ var configuration = new ConfigurationBuilder()
 services.AddMnestixAasGenerator(configuration);
 ```
 
+Application code can depend on the shared facade from
+`Mnestix.AasGenerator.Interface`:
+
+```csharp
+using Mnestix.AasGenerator.Interface;
+
+public sealed class AssetService(IAasGeneratorClient generator)
+{
+    public Task<CreateAasResponse> CreateAsync(
+        string assetIdShort,
+        CreateAasRequest request) =>
+        generator.CreateAasAsync(assetIdShort, request);
+}
+```
+
+The same application code can instead use `Mnestix.AasGenerator.ApiClient`;
+only dependency-injection registration changes.
+
 The registration reads the same configuration sections as the REST API:
 
 ```json

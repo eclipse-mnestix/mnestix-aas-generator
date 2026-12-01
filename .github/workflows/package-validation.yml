@@ -37,7 +37,15 @@ jobs:
       - name: Test library solution
         run: dotnet test MnestixLibrary.sln --configuration Release --no-restore
 
-      - name: Pack library
+      - name: Pack shared interface
+        run: >
+          dotnet pack Mnestix.AasGenerator.Interface/Mnestix.AasGenerator.Interface.csproj
+          --configuration Release
+          --no-restore
+          --output artifacts/packages
+          -p:PackageVersion=${{ steps.version.outputs.value }}
+
+      - name: Pack in-process implementation
         run: >
           dotnet pack MnestixCore/MnestixCore.csproj
           --configuration Release
@@ -45,24 +53,58 @@ jobs:
           --output artifacts/packages
           -p:PackageVersion=${{ steps.version.outputs.value }}
 
-      - name: Restore clean package consumer
+      - name: Pack API client
+        run: >
+          dotnet pack Mnestix.AasGenerator.ApiClient/Mnestix.AasGenerator.ApiClient.csproj
+          --configuration Release
+          --no-restore
+          --output artifacts/packages
+          -p:PackageVersion=${{ steps.version.outputs.value }}
+
+      - name: Restore clean interface consumer
+        run: >
+          dotnet restore Interface.Consumer.Tests/Interface.Consumer.Tests.csproj
+          --configfile Interface.Consumer.Tests/NuGet.config
+          -p:MnestixAasGeneratorPackageVersion=${{ steps.version.outputs.value }}
+
+      - name: Test clean interface consumer
+        run: >
+          dotnet test Interface.Consumer.Tests/Interface.Consumer.Tests.csproj
+          --configuration Release
+          --no-restore
+          -p:MnestixAasGeneratorPackageVersion=${{ steps.version.outputs.value }}
+
+      - name: Restore clean in-process consumer
         run: >
           dotnet restore Package.Consumer.Tests/Package.Consumer.Tests.csproj
           --configfile Package.Consumer.Tests/NuGet.config
           -p:MnestixAasGeneratorPackageVersion=${{ steps.version.outputs.value }}
 
-      - name: Test clean package consumer
+      - name: Test clean in-process consumer
         run: >
           dotnet test Package.Consumer.Tests/Package.Consumer.Tests.csproj
           --configuration Release
           --no-restore
           -p:MnestixAasGeneratorPackageVersion=${{ steps.version.outputs.value }}
 
-      - name: Upload package artifact
+      - name: Restore clean API-client consumer
+        run: >
+          dotnet restore ApiClient.Consumer.Tests/ApiClient.Consumer.Tests.csproj
+          --configfile ApiClient.Consumer.Tests/NuGet.config
+          -p:MnestixAasGeneratorPackageVersion=${{ steps.version.outputs.value }}
+
+      - name: Test clean API-client consumer
+        run: >
+          dotnet test ApiClient.Consumer.Tests/ApiClient.Consumer.Tests.csproj
+          --configuration Release
+          --no-restore
+          -p:MnestixAasGeneratorPackageVersion=${{ steps.version.outputs.value }}
+
+      - name: Upload package artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: mnestix-aas-generator-${{ steps.version.outputs.value }}
-          path: artifacts/packages/Mnestix.AasGenerator.${{ steps.version.outputs.value }}.nupkg
+          name: mnestix-aas-generator-packages-${{ steps.version.outputs.value }}
+          path: artifacts/packages/*.nupkg
           if-no-files-found: error
           retention-days: 14
 
@@ -78,7 +120,7 @@ jobs:
       - name: Download package artifact
         uses: actions/download-artifact@v4
         with:
-          name: mnestix-aas-generator-${{ needs.package.outputs.package_version }}
+          name: mnestix-aas-generator-packages-${{ needs.package.outputs.package_version }}
           path: artifacts/packages
 
       - name: Setup .NET

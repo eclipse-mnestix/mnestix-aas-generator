@@ -1,4 +1,4 @@
-name: Publish Mnestix.AasGenerator
+name: Publish Mnestix AAS Generator packages
 
 on:
   workflow_dispatch:
@@ -58,7 +58,15 @@ jobs:
       - name: Test library solution
         run: dotnet test MnestixLibrary.sln --configuration Release --no-restore
 
-      - name: Pack library
+      - name: Pack shared interface
+        run: >
+          dotnet pack Mnestix.AasGenerator.Interface/Mnestix.AasGenerator.Interface.csproj
+          --configuration Release
+          --no-restore
+          --output artifacts/packages
+          -p:PackageVersion=${{ steps.version.outputs.value }}
+
+      - name: Pack in-process implementation
         run: >
           dotnet pack MnestixCore/MnestixCore.csproj
           --configuration Release
@@ -66,23 +74,59 @@ jobs:
           --output artifacts/packages
           -p:PackageVersion=${{ steps.version.outputs.value }}
 
-      - name: Restore clean package consumer
+      - name: Pack API client
+        run: >
+          dotnet pack Mnestix.AasGenerator.ApiClient/Mnestix.AasGenerator.ApiClient.csproj
+          --configuration Release
+          --no-restore
+          --output artifacts/packages
+          -p:PackageVersion=${{ steps.version.outputs.value }}
+
+      - name: Restore clean interface consumer
+        run: >
+          dotnet restore Interface.Consumer.Tests/Interface.Consumer.Tests.csproj
+          --configfile Interface.Consumer.Tests/NuGet.config
+          -p:MnestixAasGeneratorPackageVersion=${{ steps.version.outputs.value }}
+
+      - name: Test clean interface consumer
+        run: >
+          dotnet test Interface.Consumer.Tests/Interface.Consumer.Tests.csproj
+          --configuration Release
+          --no-restore
+          -p:MnestixAasGeneratorPackageVersion=${{ steps.version.outputs.value }}
+
+      - name: Restore clean in-process consumer
         run: >
           dotnet restore Package.Consumer.Tests/Package.Consumer.Tests.csproj
           --configfile Package.Consumer.Tests/NuGet.config
           -p:MnestixAasGeneratorPackageVersion=${{ steps.version.outputs.value }}
 
-      - name: Test clean package consumer
+      - name: Test clean in-process consumer
         run: >
           dotnet test Package.Consumer.Tests/Package.Consumer.Tests.csproj
           --configuration Release
           --no-restore
           -p:MnestixAasGeneratorPackageVersion=${{ steps.version.outputs.value }}
 
-      - name: Publish to GitHub Packages
+      - name: Restore clean API-client consumer
         run: >
-          dotnet nuget push
-          artifacts/packages/Mnestix.AasGenerator.${{ steps.version.outputs.value }}.nupkg
-          --source https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json
-          --api-key "$NUGET_AUTH_TOKEN"
-          --skip-duplicate
+          dotnet restore ApiClient.Consumer.Tests/ApiClient.Consumer.Tests.csproj
+          --configfile ApiClient.Consumer.Tests/NuGet.config
+          -p:MnestixAasGeneratorPackageVersion=${{ steps.version.outputs.value }}
+
+      - name: Test clean API-client consumer
+        run: >
+          dotnet test ApiClient.Consumer.Tests/ApiClient.Consumer.Tests.csproj
+          --configuration Release
+          --no-restore
+          -p:MnestixAasGeneratorPackageVersion=${{ steps.version.outputs.value }}
+
+      - name: Publish packages to GitHub Packages
+        shell: bash
+        run: |
+          for package in artifacts/packages/*.nupkg; do
+            dotnet nuget push "$package" \
+              --source https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json \
+              --api-key "$NUGET_AUTH_TOKEN" \
+              --skip-duplicate
+          done

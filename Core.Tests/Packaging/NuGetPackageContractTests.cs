@@ -226,6 +226,8 @@ public class NuGetPackageContractTests
         var repositoryRoot = FindRepositoryRoot();
         var dockerfile = File.ReadAllText(Path.Combine(repositoryRoot, "Dockerfile"));
         dockerfile.Should().Contain("ARG PACK_MNESTIX_AAS_GENERATOR=true");
+        dockerfile.Should().Contain(
+            "Mnestix.AasGenerator.Interface.$MNESTIX_AAS_GENERATOR_PACKAGE_VERSION.nupkg");
         dockerfile.Should().Contain("Mnestix.AasGenerator.$MNESTIX_AAS_GENERATOR_PACKAGE_VERSION.nupkg");
 
         var validationWorkflow = File.ReadAllText(Path.Combine(
@@ -238,6 +240,10 @@ public class NuGetPackageContractTests
         validationWorkflow.Should().Contain("MnestixApi.Package.sln");
         validationWorkflow.Should().Contain("UseMnestixAasGeneratorPackage=true");
         validationWorkflow.Should().Contain("PACK_MNESTIX_AAS_GENERATOR=false");
+        validationWorkflow.Should().Contain("Mnestix.AasGenerator.Interface.csproj");
+        validationWorkflow.Should().Contain("Mnestix.AasGenerator.ApiClient.csproj");
+        validationWorkflow.Should().Contain("Interface.Consumer.Tests.csproj");
+        validationWorkflow.Should().Contain("ApiClient.Consumer.Tests.csproj");
 
         var publicationWorkflow = File.ReadAllText(Path.Combine(
             repositoryRoot,
@@ -247,6 +253,15 @@ public class NuGetPackageContractTests
         publicationWorkflow.Should().Contain("packages: write");
         publicationWorkflow.Should().Contain("nuget.pkg.github.com");
         publicationWorkflow.Should().Contain("dotnet nuget push");
+        publicationWorkflow.Should().Contain("Mnestix.AasGenerator.Interface.csproj");
+        publicationWorkflow.Should().Contain("Mnestix.AasGenerator.ApiClient.csproj");
+        publicationWorkflow.Should().Contain("Interface.Consumer.Tests.csproj");
+        publicationWorkflow.Should().Contain("ApiClient.Consumer.Tests.csproj");
+
+        File.Exists(Path.Combine(
+            repositoryRoot,
+            "ApiClient.Consumer.Tests",
+            "ApiClient.Consumer.Tests.csproj")).Should().BeTrue();
 
         var existingApiWorkflow = File.ReadAllText(Path.Combine(
             repositoryRoot,
