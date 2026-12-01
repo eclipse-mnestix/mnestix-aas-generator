@@ -60,12 +60,12 @@ exists on the private feature branch.
 
 | ID | Task | Depends on | Trace | Status |
 |---|---|---|---|---|
-| T301 | Add the facade adapter over existing services | T205 | AC2, AC5 | pending |
-| T302 | Normalize logic failures to shared exceptions | T301 | TD3, ER1-ER7 | pending |
-| T303 | Register the facade from the logic package | T301 | R7 | pending |
-| T304 | Make v2 controllers delegate to the facade | T302-T303 | R15 | pending |
-| T305 | Run logic and existing web tests | T304 | AC5, AC6 | pending |
-| T306 | Commit the in-process facade | T305 | P3 | pending |
+| T301 | Add the facade adapter over existing services | T205 | AC2, AC5 | done |
+| T302 | Normalize logic failures to shared exceptions | T301 | TD3, ER1-ER7 | done |
+| T303 | Register the facade from the logic package | T301 | R7 | done |
+| T304 | Make v2 controllers delegate to the facade | T302-T303 | R15 | done |
+| T305 | Run logic and existing web tests | T304 | AC5, AC6 | done |
+| T306 | Commit the in-process facade | T305 | P3 | done |
 
 ## 5. API-client tasks
 
@@ -113,3 +113,4 @@ No task is currently blocked.
 | 2026-11-30 | Completed the planning baseline and passed the eight-document mechanical gate |
 | 2026-11-30 | Added the interface scaffold and retained three expected red package-contract failures |
 | 2026-11-30 | Added the 14-operation shared facade, typed errors, extracted model graph, and passing package consumer |
+| 2026-11-30 | Added the in-process facade, migrated v2 controllers, and passed 484 core plus 81 web tests |

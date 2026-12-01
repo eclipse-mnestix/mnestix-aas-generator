@@ -1,10 +1,7 @@
-using System.Diagnostics;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using MnestixApi.Controllers.deprecated;
-using MnestixCore.Errors;
-using MnestixCore.TemplateBuilder.Interfaces;
+using Mnestix.AasGenerator.Interface;
 using Newtonsoft.Json.Linq;
 
 namespace MnestixApi.Controllers;
@@ -18,28 +15,26 @@ namespace MnestixApi.Controllers;
 [Authorize(AuthenticationSchemes = $"{JwtBearerDefaults.AuthenticationScheme},ApiKey")]
 public class TemplatesController : ControllerBase
 {
-    private readonly ILogger<TemplateController> _logger;
-    private readonly ITemplateProvider _templateSubmodelProvider;
-    private readonly ITemplateCreator _templateSubmodelCreator;
+    private readonly ILogger<TemplatesController> _logger;
+    private readonly IAasGeneratorClient _aasGeneratorClient;
 
     /// <inheritdoc />
-    public TemplatesController(ILogger<TemplateController> logger,
-        ITemplateProvider templateSubmodelProvider,
-        ITemplateCreator templateSubmodelCreator)
+    public TemplatesController(
+        ILogger<TemplatesController> logger,
+        IAasGeneratorClient aasGeneratorClient)
     {
         _logger = logger;
-        _templateSubmodelProvider = templateSubmodelProvider;
-        _templateSubmodelCreator = templateSubmodelCreator;
+        _aasGeneratorClient = aasGeneratorClient;
     }
 
     /// <summary>
     /// Creates a new template in the templates AAS when the local endpoint is enabled.
     /// </summary>
     /// <remarks>
-    /// If <see cref="ConfigurationOptions.SubmodelTemplatesApiUrl"/> is configured, the endpoint returns
+    /// If a remote Submodel Templates API URL is configured, the endpoint returns
     /// <see cref="StatusCodes.Status403Forbidden"/> instructing clients to use the remote templates API instead.
     /// Otherwise, it logs the payload's <c>id</c> and forwards the body to
-    /// <see cref="ITemplateCreator.AddNewSubmodelInTemplateAasAsync(string)"/>.
+    /// the request through <see cref="IAasGeneratorClient.CreateTemplateAsync"/>.
     /// </remarks>
     /// <returns>A <see cref="NoContentResult"/> when the template is added successfully, or the corresponding error response.</returns>
     [HttpPost]
@@ -54,22 +49,13 @@ public class TemplatesController : ControllerBase
                 JToken.FromObject(template)["id"]);
             _logger.LogTrace("template = {DefaultSubmodelString}", templateAsString);
 
-            Debug.Assert(templateAsString != null, nameof(templateAsString) + " != null");
-
-            await _templateSubmodelCreator.AddNewSubmodelInTemplateAasAsync(templateAsString);
+            await _aasGeneratorClient.CreateTemplateAsync(JObject.Parse(templateAsString!));
             return NoContent();
         }
-        catch (RemoteTemplateSourceConfiguredException ex)
+        catch (AasGeneratorClientException exception)
         {
-            return Problem(
-                title: "Endpoint disabled",
-                detail: ex.Message,
-                statusCode: StatusCodes.Status403Forbidden);
-        }
-        catch (Exception e)
-        {
-            _logger.LogError("Could not add template.. Error: {E}", e.Message);
-            return BadRequest();
+            _logger.LogError(exception, "Could not add template.");
+            return exception.ToActionResult(this);
         }
     }
 
@@ -89,18 +75,17 @@ public class TemplatesController : ControllerBase
         try
         {
             _logger.LogInformation($"GetAllTemplates...");
-            var allDefaultTemplateSubmodels =
-                await _templateSubmodelProvider.GetAllTemplateSubmodelsAsync();
+            var allDefaultTemplateSubmodels = await _aasGeneratorClient.GetAllTemplatesAsync();
 
             _logger.LogTrace("... GetAllTemplates return: {AllDefaultTemplateSubmodels}",
                 allDefaultTemplateSubmodels);
 
             return Ok(allDefaultTemplateSubmodels);
         }
-        catch (Exception e)
+        catch (AasGeneratorClientException exception)
         {
-            _logger.LogError(e, "Could not get all templates..");
-            return NotFound(e);
+            _logger.LogError(exception, "Could not get all templates.");
+            return exception.ToActionResult(this);
         }
     }
 }

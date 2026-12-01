@@ -153,9 +153,11 @@ the change log and corresponding updates to the specification and tests.
 | Existing API supplies distinct 400, 401, 403, 404, 409, 422, and 500 behavior | controller attributes, branches, authentication handler, and endpoint tests | 2026-11-30 |
 | Some existing interfaces cannot be remote implementations without redesign | method-to-endpoint comparison | 2026-11-30 |
 | Decisions TD1-TD8 | confirmed by feature owner during refinement | 2026-11-30 |
+| In-process normalization and inverse controller mapping | focused facade tests plus the existing 81-test web suite | 2026-11-30 |
 
 ## Change log
 
 | Date | Change |
 |---|---|
 | 2026-11-30 | Initial project decision log and reusable extraction method |
+| 2026-11-30 | Verified the in-process and REST sides of the inverse error mapping |

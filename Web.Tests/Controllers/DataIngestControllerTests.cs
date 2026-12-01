@@ -3,11 +3,16 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using MnestixApi.Controllers;
+using MnestixCore.AasCreator.Interfaces;
 using MnestixCore.AasGenerator;
 using MnestixCore.AasGenerator.Interfaces;
+using MnestixCore.Client;
+using MnestixCore.ConfigurationService.Interfaces;
 using MnestixCore.Dtos.AddDataToAas;
 using MnestixCore.Errors;
+using MnestixCore.IdGenerator.Interfaces;
 using MnestixCore.TemplateBuilder;
+using MnestixCore.TemplateBuilder.Interfaces;
 using Moq;
 using Newtonsoft.Json.Linq;
 
@@ -29,7 +34,7 @@ public class DataIngestControllerTests
     {
         _aasGeneratorMock = new Mock<IAasGenerator>();
         _controller = new DataIngestController(
-            _aasGeneratorMock.Object,
+            CreateClient(_aasGeneratorMock.Object),
             Mock.Of<ILogger<DataIngestController>>());
     }
 
@@ -169,4 +174,15 @@ public class DataIngestControllerTests
         // ASSERT
         actionResult.Should().BeOfType<OkObjectResult>();
     }
+
+    private static AasGeneratorClient CreateClient(IAasGenerator aasGenerator) =>
+        new(
+            Mock.Of<IAasCreatorService>(),
+            aasGenerator,
+            Mock.Of<IBlueprintProvider>(),
+            Mock.Of<IBlueprintCreator>(),
+            Mock.Of<ITemplateProvider>(),
+            Mock.Of<ITemplateCreator>(),
+            Mock.Of<IAasIdGeneratorService>(),
+            Mock.Of<IConfigurationService>());
 }

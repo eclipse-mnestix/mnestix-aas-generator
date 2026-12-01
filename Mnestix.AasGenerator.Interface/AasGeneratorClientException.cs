@@ -14,11 +14,13 @@ public sealed class AasGeneratorClientException : Exception
         AasGeneratorClientErrorCode errorCode,
         string message,
         JToken? details = null,
+        int? transportStatusCode = null,
         Exception? innerException = null)
         : base(message, innerException)
     {
         ErrorCode = errorCode;
         Details = details;
+        TransportStatusCode = transportStatusCode;
     }
 
     /// <summary>
@@ -30,4 +32,9 @@ public sealed class AasGeneratorClientException : Exception
     /// Gets optional structured details suitable for programmatic inspection.
     /// </summary>
     public JToken? Details { get; }
+
+    /// <summary>
+    /// Gets an optional transport status retained for diagnostic and compatibility mapping.
+    /// </summary>
+    public int? TransportStatusCode { get; }
 }

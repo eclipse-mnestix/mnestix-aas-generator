@@ -1,6 +1,5 @@
-﻿using MnestixCore.AasGenerator.Interfaces;
+﻿using Mnestix.AasGenerator.Interface;
 using MnestixCore.Dtos.AddDataToAas;
-using MnestixCore.Errors;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -17,13 +16,13 @@ namespace MnestixApi.Controllers;
 [Authorize(AuthenticationSchemes = $"{JwtBearerDefaults.AuthenticationScheme},ApiKey")]
 public class DataIngestController : ControllerBase
 {
-    private readonly IAasGenerator _aasGenerator;
+    private readonly IAasGeneratorClient _aasGeneratorClient;
     private readonly ILogger<DataIngestController> _logger;
 
     /// <inheritdoc />
-    public DataIngestController(IAasGenerator aasGenerator, ILogger<DataIngestController> logger)
+    public DataIngestController(IAasGeneratorClient aasGeneratorClient, ILogger<DataIngestController> logger)
     {
-        _aasGenerator = aasGenerator;
+        _aasGeneratorClient = aasGeneratorClient;
         _logger = logger;
     }
 
@@ -42,40 +41,14 @@ public class DataIngestController : ControllerBase
     {
         _logger.LogInformation("invoked DataIngest/{AasId}/ with blueprintIds: {BlueprintIds}", base64EncodedAasId, string.Join(", ", requestBody.BlueprintsIds));
 
-        var results = (await _aasGenerator.AddDataToAasAsync(base64EncodedAasId, requestBody.BlueprintsIds, requestBody.Data, requestBody.Language, requestBody.Debug)).ToList();
-        if (results.Count > 0
-            && results.All(result =>
-                !result.Success
-                && result.Error?.Code == AasGeneratorErrorCode.InvalidInput
-                && result.Error.Message.StartsWith("Too many blueprint IDs.", StringComparison.Ordinal)))
+        try
         {
-            return BadRequest(results[0].Error);
+            var response = await _aasGeneratorClient.AddDataToAasAsync(base64EncodedAasId, requestBody);
+            return Ok(response);
         }
-
-        var responseBody = new AddDataToAasResponse
+        catch (AasGeneratorClientException exception)
         {
-            Results = results
-        };
-
-        // At the beginning of the generation pipeline we validate the blueprint if it was uploaded
-        // If this validation fails, the blueprint either comes from an older AAS Generator version without the new validation rules or it was externally modified and is now in an invalid state. 
-        // We return a 500 Internal Server Error in this case, because the blueprint is not in a valid state for the AAS Generator to process it, even though the request itself is valid.
-        var validationErrors = results
-            .Select(r => r.Error?.Context as ValidationErrorContext)
-            .Where(c => c != null)
-            .SelectMany(c => c!.Errors)
-            .ToList();
-
-        if (validationErrors.Count > 0)
-        {
-            return StatusCode(StatusCodes.Status500InternalServerError, new { errors = validationErrors, results = responseBody.Results });
+            return exception.ToActionResult(this);
         }
-
-        if (results.FirstOrDefault()?.Success == true)
-        {
-            return Ok(responseBody);
-        }
-
-        return BadRequest(responseBody);
     }
 }

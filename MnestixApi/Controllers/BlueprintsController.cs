@@ -1,13 +1,10 @@
-using System.Diagnostics;
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Identity.Web.Resource;
-using MnestixApi.Controllers.deprecated;
-using MnestixCore.Errors;
-using MnestixCore.TemplateBuilder;
-using MnestixCore.TemplateBuilder.Interfaces;
+using Mnestix.AasGenerator.Interface;
+using Newtonsoft.Json.Linq;
 
 namespace MnestixApi.Controllers;
 
@@ -22,17 +19,14 @@ namespace MnestixApi.Controllers;
 public class BlueprintsController : ControllerBase
 {
     private readonly ILogger<BlueprintsController> _logger;
-    private readonly IBlueprintProvider _customTemplateSubmodelsProvider;
-    private readonly IBlueprintCreator _customTemplateSubmodelCreator;
+    private readonly IAasGeneratorClient _aasGeneratorClient;
 
     /// <inheritdoc />
     public BlueprintsController(ILogger<BlueprintsController> logger,
-        IBlueprintCreator customTemplateSubmodelCreator,
-        IBlueprintProvider customTemplateSubmodelsProvider)
+        IAasGeneratorClient aasGeneratorClient)
     {
         _logger = logger;
-        _customTemplateSubmodelsProvider = customTemplateSubmodelsProvider;
-        _customTemplateSubmodelCreator = customTemplateSubmodelCreator;
+        _aasGeneratorClient = aasGeneratorClient;
     }
 
     /// <summary>
@@ -50,13 +44,13 @@ public class BlueprintsController : ControllerBase
         try
         {
             _logger.LogInformation("GetAllBlueprints");
-            var customSubmodels = await _customTemplateSubmodelsProvider.GetAllBlueprintsAsync();
+            var customSubmodels = await _aasGeneratorClient.GetAllBlueprintsAsync();
             return Ok(customSubmodels);
         }
-        catch (Exception e)
+        catch (AasGeneratorClientException exception)
         {
-            _logger.LogError("Could not get all blueprints. Error: {Message}", e.Message);
-            return BadRequest(e);
+            _logger.LogError(exception, "Could not get all blueprints.");
+            return exception.ToActionResult(this);
         }
     }
 
@@ -76,14 +70,13 @@ public class BlueprintsController : ControllerBase
         try
         {
             _logger.LogInformation("GetBlueprintById");
-            var blueprint =
-                await _customTemplateSubmodelsProvider.GetBlueprintAsync(base64EncodedBlueprintId);
+            var blueprint = await _aasGeneratorClient.GetBlueprintAsync(base64EncodedBlueprintId);
             return Ok(blueprint);
         }
-        catch (Exception e)
+        catch (AasGeneratorClientException exception)
         {
-            _logger.LogError(e, "Could not get blueprint with shortId {ShortId}", base64EncodedBlueprintId);
-            return BadRequest();
+            _logger.LogError(exception, "Could not get blueprint with shortId {ShortId}", base64EncodedBlueprintId);
+            return exception.ToActionResult(this);
         }
     }
 
@@ -103,33 +96,16 @@ public class BlueprintsController : ControllerBase
             var defaultSubmodelString = blueprint.ToString();
             _logger.LogInformation("CreateCustomSubmodel : defaultSubmodel= {DefaultSubmodelString}",
                 defaultSubmodelString);
-
-            Debug.Assert(defaultSubmodelString != null, nameof(defaultSubmodelString) + " != null");
-
-            var submodelIdentifier =
-                await _customTemplateSubmodelCreator.CreateNewSubmodelInBlueprintAasAsync(defaultSubmodelString);
+            var submodelIdentifier = await _aasGeneratorClient.CreateBlueprintAsync(
+                JObject.Parse(defaultSubmodelString!));
             _logger.LogInformation("... Custom submodel created. Return new submodelIdentifier {SubmodelIdentifier}",
                 submodelIdentifier);
             return Ok(submodelIdentifier);
         }
-        catch (BlueprintValidationException ex)
+        catch (AasGeneratorClientException exception)
         {
-            return UnprocessableEntity(new { errors = ex.Errors });
-        }
-        catch (RepoProxyException ex) when (ex.StatusCode.HasValue)
-        {
-            _logger.LogError(ex, "Repository rejected blueprint. Status: {StatusCode}, Body: {Body}", ex.StatusCode, ex.ResponseBody);
-            return new ContentResult
-            {
-                StatusCode = (int)ex.StatusCode.Value,
-                Content = ex.ResponseBody,
-                ContentType = "application/json"
-            };
-        }
-        catch (Exception e)
-        {
-            _logger.LogError("Could not create custom submodel.. Error: {E}", e.Message);
-            return BadRequest();
+            _logger.LogError(exception, "Could not create custom submodel.");
+            return exception.ToActionResult(this);
         }
     }
 
@@ -150,32 +126,16 @@ public class BlueprintsController : ControllerBase
             var blueprintAsString = blueprint.ToString();
             _logger.LogInformation("UpdateBlueprint (submodelId: {SubmodelId})", submodelId);
             _logger.LogTrace("blueprint= {CustomSubmodelString}", blueprintAsString);
-
-            Debug.Assert(blueprintAsString != null, nameof(blueprintAsString) + " != null");
-
-            await _customTemplateSubmodelCreator.UpdateSubmodelInBlueprintAasAsync(blueprintAsString,
-                submodelId);
+            await _aasGeneratorClient.UpdateBlueprintAsync(
+                submodelId,
+                JObject.Parse(blueprintAsString!));
             _logger.LogInformation("... blueprint updated");
             return NoContent();
         }
-        catch (BlueprintValidationException ex)
+        catch (AasGeneratorClientException exception)
         {
-            return UnprocessableEntity(new { errors = ex.Errors });
-        }
-        catch (RepoProxyException ex) when (ex.StatusCode.HasValue)
-        {
-            _logger.LogError(ex, "Repository rejected blueprint update. Status: {StatusCode}, Body: {Body}", ex.StatusCode, ex.ResponseBody);
-            return new ContentResult
-            {
-                StatusCode = (int)ex.StatusCode.Value,
-                Content = ex.ResponseBody,
-                ContentType = "application/json"
-            };
-        }
-        catch (Exception e)
-        {
-            _logger.LogError("Could not update blueprint.. Error: {E}", e.Message);
-            return BadRequest();
+            _logger.LogError(exception, "Could not update blueprint.");
+            return exception.ToActionResult(this);
         }
     }
 
@@ -201,21 +161,14 @@ public class BlueprintsController : ControllerBase
         try
         {
             _logger.LogInformation($"DeleteBlueprint {base64EncodedBlueprintId}");
-            await _customTemplateSubmodelCreator.DeleteSubmodelInBlueprintAasAsync(base64EncodedBlueprintId);
+            await _aasGeneratorClient.DeleteBlueprintAsync(base64EncodedBlueprintId);
 
             return NoContent();
         }
-        catch (RepoProxyException repoException)
+        catch (AasGeneratorClientException exception)
         {
-            if (repoException.ErrorCode == ErrorCodes.CouldNotFind) return NotFound(repoException?.InnerException?.Message);
-
-            return BadRequest();
-        }
-        catch (Exception e)
-        {
-            _logger.LogError(e, "Could not delete blueprint with Id {ShortId}", base64EncodedBlueprintId);
-
-            return BadRequest();
+            _logger.LogError(exception, "Could not delete blueprint with Id {ShortId}", base64EncodedBlueprintId);
+            return exception.ToActionResult(this);
         }
     }
 }
