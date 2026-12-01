@@ -65,6 +65,7 @@ jobs:
           --no-restore
           --output artifacts/packages
           -p:PackageVersion=${{ steps.version.outputs.value }}
+          -p:RepositoryUrl=https://github.com/${{ github.repository }}
 
       - name: Pack in-process implementation
         run: >
@@ -73,6 +74,7 @@ jobs:
           --no-restore
           --output artifacts/packages
           -p:PackageVersion=${{ steps.version.outputs.value }}
+          -p:RepositoryUrl=https://github.com/${{ github.repository }}
 
       - name: Pack API client
         run: >
@@ -81,6 +83,7 @@ jobs:
           --no-restore
           --output artifacts/packages
           -p:PackageVersion=${{ steps.version.outputs.value }}
+          -p:RepositoryUrl=https://github.com/${{ github.repository }}
 
       - name: Restore clean interface consumer
         run: >
