@@ -71,12 +71,12 @@ exists on the private feature branch.
 
 | ID | Task | Depends on | Trace | Status |
 |---|---|---|---|---|
-| T401 | Create `Mnestix.AasGenerator.ApiClient` scaffolding | T205 | R3, R4 | pending |
-| T402 | Add and execute failing route, body, auth, malformed-body, and error tests | T401 | AC4, RG2 | pending |
-| T403 | Implement all v2 routes and shared JSON models | T402 | CAP1-CAP7 | pending |
-| T404 | Implement API-key support and external-handler composition | T402 | R13, R14 | pending |
-| T405 | Translate HTTP failures to shared exceptions and make the focused tests green | T403-T404 | TD3, ER1-ER7 | pending |
-| T406 | Commit the API client | T405 | P4 | pending |
+| T401 | Create `Mnestix.AasGenerator.ApiClient` scaffolding | T205 | R3, R4 | done |
+| T402 | Add and execute failing route, body, auth, malformed-body, and error tests | T401 | AC4, RG2 | done |
+| T403 | Implement all v2 routes and shared JSON models | T402 | CAP1-CAP7 | done |
+| T404 | Implement API-key support and external-handler composition | T402 | R13, R14 | done |
+| T405 | Translate HTTP failures to shared exceptions and make the focused tests green | T403-T404 | TD3, ER1-ER7 | done |
+| T406 | Commit the API client | T405 | P4 | done |
 
 ## 6. Delivery tasks
 
@@ -104,6 +104,8 @@ No task is currently blocked.
 |---|---|---|
 | Task dependencies follow the phase plan | cross-checked against `plan.md` P0-P5 | 2026-11-30 |
 | Every production task maps to an accepted requirement or decision | manual traceability review | 2026-11-30 |
+| API-client routes, JSON, auth, malformed responses, and HTTP error mapping | `dotnet test ApiClient.Tests\ApiClient.Tests.csproj --configuration Release` - 17 passed | 2026-11-30 |
+| Complete library solution after adding the API client | `dotnet test MnestixLibrary.sln --configuration Release` - 502 passed | 2026-11-30 |
 
 ## Change log
 
@@ -114,3 +116,4 @@ No task is currently blocked.
 | 2026-11-30 | Added the interface scaffold and retained three expected red package-contract failures |
 | 2026-11-30 | Added the 14-operation shared facade, typed errors, extracted model graph, and passing package consumer |
 | 2026-11-30 | Added the in-process facade, migrated v2 controllers, and passed 484 core plus 81 web tests |
+| 2026-11-30 | Added the HTTP implementation, API-key configuration, and 17 passing controlled-handler tests |

@@ -15,7 +15,7 @@ public class CreateAasResponse
     /// This application-level outcome is not serialized into the REST response body.
     /// </summary>
     [JsonIgnore]
-    public AasCreationOutcome Outcome { get; init; }
+    public AasCreationOutcome Outcome { get; set; }
 
     /// <summary>
     /// The assetId, e.g.:https://domain.biz/xdtzq0F
