@@ -11,20 +11,27 @@ namespace MnestixCore.Dtos;
 public class CreateAasResponse
 {
     /// <summary>
+    /// Indicates whether the operation created a new shell or overwrote an existing shell.
+    /// This application-level outcome is not serialized into the REST response body.
+    /// </summary>
+    [JsonIgnore]
+    public AasCreationOutcome Outcome { get; set; }
+
+    /// <summary>
     /// The assetId, e.g.:https://domain.biz/xdtzq0F
     /// </summary>
     public string AssetId { get; init; } = null!;
-    
+
     /// <summary>
     /// The assetId encoded in base64
     /// </summary>
     public string Base64EncodedAssetId { get; init; } = null!;
-    
+
     /// <summary>
     /// The aasId, e.g.: aas_xdtzq0F
     /// </summary>
     public string AasId { get; init; } = null!;
-    
+
     /// <summary>
     /// The aasId encoded in base64
     /// </summary>
@@ -34,7 +41,7 @@ public class CreateAasResponse
     /// Repository URL where the AAS gets stored.
     /// </summary>
     public string AasRepoUrl { get; init; } = null!;
-    
+
     /// <summary>
     /// Results from submodel generation. Empty if no submodels were requested.
     /// </summary>
@@ -46,4 +53,13 @@ public class CreateAasResponse
     /// </summary>
     [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
     public JObject? PreviousAas { get; init; }
+}
+
+/// <summary>
+/// Describes the successful AAS creation outcome.
+/// </summary>
+public enum AasCreationOutcome
+{
+    Created,
+    Overwritten
 }

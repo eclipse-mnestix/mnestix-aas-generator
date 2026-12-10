@@ -1,8 +1,7 @@
 ﻿using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Options;
 using MnestixApi.ApiKeyAuthorization;
-using MnestixCore.Dtos.AppSettingsOptions;
+using MnestixCore.Errors;
 using MnestixCore.TemplateBuilder.Interfaces;
 using Newtonsoft.Json.Linq;
 
@@ -20,14 +19,12 @@ public class DefaultTemplatesController : ControllerBase
 {
     private readonly ILogger<DefaultTemplatesController> _logger;
     private readonly ITemplateCreator _defaultTemplateSubmodelCreator;
-    private readonly bool _isTemplatesApiConfigured;
 
     /// <inheritdoc />
-    public DefaultTemplatesController(ILogger<DefaultTemplatesController> logger, ITemplateCreator defaultTemplateSubmodelCreator, IOptions<ConfigurationOptions> configurationOptions)
+    public DefaultTemplatesController(ILogger<DefaultTemplatesController> logger, ITemplateCreator defaultTemplateSubmodelCreator)
     {
         _logger = logger;
         _defaultTemplateSubmodelCreator = defaultTemplateSubmodelCreator;
-        _isTemplatesApiConfigured = !string.IsNullOrEmpty(configurationOptions.Value.SubmodelTemplatesApiUrl);
     }
 
     /// <summary>
@@ -38,16 +35,6 @@ public class DefaultTemplatesController : ControllerBase
     [HttpPost]
     public async Task<ActionResult> AddDefaultSubmodelTemplate([FromBody] object defaultSubmodelTemplate)
     {
-
-        if (_isTemplatesApiConfigured)
-        {
-            return Problem(
-                title: "Endpoint disabled",
-                detail: "SubmodelTemplatesApiUrl is configured. Use the remote templates API instead.",
-                statusCode: StatusCodes.Status403Forbidden
-            );
-        }
-
         try
         {
             var defaultSubmodelString = defaultSubmodelTemplate.ToString();
@@ -59,6 +46,13 @@ public class DefaultTemplatesController : ControllerBase
 
             await _defaultTemplateSubmodelCreator.AddNewSubmodelInTemplateAasAsync(defaultSubmodelString);
             return NoContent();
+        }
+        catch (RemoteTemplateSourceConfiguredException ex)
+        {
+            return Problem(
+                title: "Endpoint disabled",
+                detail: ex.Message,
+                statusCode: StatusCodes.Status403Forbidden);
         }
         catch (Exception e)
         {

@@ -125,6 +125,46 @@ public class AasCreatorServiceOverwriteTest
     }
 
     [Test]
+    public async Task CreateAasWithSubmodels_ThumbnailWithoutPath_ReturnsGenerationFailedWithoutWrites()
+    {
+        var service = CreateService();
+        var input = new CreateAasParameters
+        {
+            Metadata = new AasCreationOptions
+            {
+                DefaultThumbnail = new DefaultThumbnail { Path = string.Empty }
+            }
+        };
+
+        var result = await service.CreateAasWithSubmodelsAsync(AssetIdShort, input);
+
+        result.status.Should().Be(AasCreationStatus.GenerationFailed);
+        result.errorMessage.Should().Be("DefaultThumbnail.Path is required when DefaultThumbnail is provided.");
+        _generator.VerifyNoOtherCalls();
+        _repo.Verify(x => x.PostAsync(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+    }
+
+    [Test]
+    public async Task CreateAasWithSubmodels_InvalidExtensionName_ReturnsGenerationFailedWithoutWrites()
+    {
+        var service = CreateService();
+        var input = new CreateAasParameters
+        {
+            Metadata = new AasCreationOptions
+            {
+                Extensions = new Dictionary<string, string> { [string.Empty] = "value" }
+            }
+        };
+
+        var result = await service.CreateAasWithSubmodelsAsync(AssetIdShort, input);
+
+        result.status.Should().Be(AasCreationStatus.GenerationFailed);
+        result.errorMessage.Should().Contain("must be between 1 and 128 characters");
+        _generator.VerifyNoOtherCalls();
+        _repo.Verify(x => x.PostAsync(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+    }
+
+    [Test]
     public async Task CreateAasWithSubmodels_SubmodelPostFailsOnSecond_DeletesFirst_ShellNeverPosted()
     {
         SetupBuild("bp1", "sm1");

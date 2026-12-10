@@ -1,7 +1,5 @@
-﻿using MnestixCore.AasCreator;
-using MnestixCore.AasCreator.Interfaces;
+﻿using Mnestix.AasGenerator.Interface;
 using MnestixCore.Dtos;
-using MnestixCore.Shared;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -18,14 +16,14 @@ namespace MnestixApi.Controllers;
 [Authorize(AuthenticationSchemes = $"{JwtBearerDefaults.AuthenticationScheme},ApiKey")]
 public class AasCreatorController : ControllerBase
 {
-    private readonly IAasCreatorService _aasCreatorService;
+    private readonly IAasGeneratorClient _aasGeneratorClient;
     private readonly ILogger<AasCreatorController> _logger;
 
     /// <inheritdoc />
-    public AasCreatorController(ILogger<AasCreatorController> logger, IAasCreatorService aasCreatorService)
+    public AasCreatorController(ILogger<AasCreatorController> logger, IAasGeneratorClient aasGeneratorClient)
     {
         _logger = logger;
-        _aasCreatorService = aasCreatorService;
+        _aasGeneratorClient = aasGeneratorClient;
     }
 
     /// <summary>
@@ -57,82 +55,19 @@ public class AasCreatorController : ControllerBase
             overwrite,
             requestBody != null ? $"BlueprintsIds: {string.Join(", ", requestBody.BlueprintsIds ?? Enumerable.Empty<string>())}" : "no request body");
 
-        if (requestBody?.DefaultThumbnail != null && string.IsNullOrWhiteSpace(requestBody.DefaultThumbnail.Path))
+        try
         {
-            return BadRequest("DefaultThumbnail.Path is required when DefaultThumbnail is provided.");
+            var response = await _aasGeneratorClient.CreateAasAsync(
+                assetIdShort,
+                requestBody,
+                overwrite);
+            return response.Outcome == AasCreationOutcome.Overwritten
+                ? Ok(response)
+                : StatusCode(StatusCodes.Status201Created, response);
         }
-
-        if (requestBody?.Extensions != null)
+        catch (AasGeneratorClientException exception)
         {
-            foreach (var (key, _) in requestBody.Extensions)
-            {
-                if (string.IsNullOrEmpty(key) || key.Length > 128)
-                {
-                    return BadRequest($"Extension name '{key}' must be between 1 and 128 characters.");
-                }
-            }
+            return exception.ToActionResult(this);
         }
-
-        var input = CreateAasParameters.FromRequest(requestBody);
-
-        var aasCreationResult = await _aasCreatorService.CreateAasWithSubmodelsAsync(
-            assetIdShort,
-            input,
-            overwrite);
-
-        switch (aasCreationResult.status)
-        {
-            case AasCreationStatus.Created:
-                return StatusCode(StatusCodes.Status201Created, BuildResponse(aasCreationResult));
-            case AasCreationStatus.Overwritten:
-                return Ok(BuildResponse(aasCreationResult));
-            case AasCreationStatus.Conflict:
-                _logger.LogTrace("AAS with id {aasId} already exists and overwrite=false.",
-                    aasCreationResult.aasIds.aasId);
-                return Conflict(new CreateAasConflictResponse
-                {
-                    Error = aasCreationResult.errorMessage ?? "AAS already exists, use overwrite=true to replace",
-                    OrphanedSubmodelIds = aasCreationResult.orphanedSubmodelIds ?? Enumerable.Empty<string>()
-                });
-            case AasCreationStatus.AlreadyExists:
-                _logger.LogTrace("Did not create AAS. AAS with id {aasId} already exists.",
-                    aasCreationResult.aasIds.aasId);
-                return BadRequest(
-                    "There is already an AAS with the generated AasId. Please create a AasId yourself and put the AAS to the AasServer directly.");
-            case AasCreationStatus.GenerationFailed:
-                _logger.LogTrace("Submodel generation or input validation failed during AAS creation: {errorMessage}",
-                    aasCreationResult.errorMessage);
-
-                if (aasCreationResult.submodelResults.Any())
-                {
-                    return BadRequest(BuildResponse(aasCreationResult));
-                }
-
-                return BadRequest(aasCreationResult.errorMessage);
-            case AasCreationStatus.UnknownError:
-                _logger.LogTrace("An error occurred during AAS creation: {errorMessage}",
-                    aasCreationResult.errorMessage);
-
-                return StatusCode(StatusCodes.Status500InternalServerError, aasCreationResult.errorMessage);
-            default:
-                throw new ArgumentOutOfRangeException(
-                    nameof(aasCreationResult.status),
-                    aasCreationResult.status,
-                    "Unhandled AAS creation status.");
-        }
-    }
-
-    private static CreateAasResponse BuildResponse(AasCreationWithSubmodelsResult result)
-    {
-        return new CreateAasResponse
-        {
-            AssetId = result.aasIds.assetId,
-            Base64EncodedAssetId = Base64StringDeAndEncoder.EncodeTo64(result.aasIds.assetId),
-            AasId = result.aasIds.aasId,
-            Base64EncodedAasId = Base64StringDeAndEncoder.EncodeTo64(result.aasIds.aasId),
-            SubmodelResults = result.submodelResults,
-            AasRepoUrl = result.aasRepoUrl ?? string.Empty,
-            PreviousAas = result.previousAas
-        };
     }
 }

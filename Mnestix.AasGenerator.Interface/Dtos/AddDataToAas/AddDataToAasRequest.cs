@@ -23,7 +23,7 @@ public class AddDataToAasRequest
     /// </summary>
     [Required]
     public IEnumerable<string> BlueprintsIds { get; set; } = [];
-    
+
     /// <summary>
     /// Deprecated: Use BlueprintsIds instead
     /// </summary>

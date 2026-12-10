@@ -11,6 +11,30 @@ namespace Core.Tests.TemplateBuilder;
 public class TemplateCreatorTest
 {
     [Test]
+    public async Task AddTemplate_RemoteTemplateApiConfigured_RejectsLocalRepositoryWrite()
+    {
+        var repoProxyClient = new Mock<IRepoProxyClient>();
+        repoProxyClient.Setup(client => client.PostAsync(It.IsAny<string>(), It.IsAny<string>()))
+            .ReturnsAsync(string.Empty);
+        var creator = new TemplateCreator(
+            repoProxyClient.Object,
+            Options.Create(new ConfigurationOptions
+            {
+                TemplatesAasId = "urn:example:templates",
+                SubmodelTemplatesApiUrl = "https://templates.example.com"
+            }),
+            Options.Create(new RepoProxyOptions { SubmodelPath = "submodels" }),
+            Mock.Of<ILogger<TemplateCreator>>());
+
+        Func<Task> act = () => creator.AddNewSubmodelInTemplateAasAsync(
+            """{"modelType":"Submodel","id":"urn:example:template","idShort":"Template"}""");
+
+        await act.Should().ThrowAsync<InvalidOperationException>()
+            .WithMessage("*remote templates API*");
+        repoProxyClient.VerifyNoOtherCalls();
+    }
+
+    [Test]
     public async Task AddNewSubmodelInTemplateAasAsync_WhenSubmodelContainsDateValue_PreservesExactFormat()
     {
         // ARRANGE

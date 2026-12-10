@@ -24,7 +24,7 @@ public class CreateAasRequest
     /// Optional - if not provided, an empty AAS will be created.
     /// </summary>
     public IEnumerable<string>? BlueprintsIds { get; set; }
-    
+
     /// <summary>
     /// Whether to include debug information (logs) in the response.
     /// Optional - defaults to false.

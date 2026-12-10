@@ -1,7 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using MnestixCore.ConfigurationService.Interfaces;
+using Mnestix.AasGenerator.Interface;
 
 namespace MnestixApi.Controllers;
 
@@ -11,13 +11,13 @@ namespace MnestixApi.Controllers;
 /// <remarks>
 /// Initializes a new instance of the <see cref="ConfigurationController"/> class.
 /// </remarks>
-/// <param name="configurationService">The configuration service handling ID generation settings.</param>
+/// <param name="aasGeneratorClient">The shared generator facade.</param>
 [ApiVersion("1.0", Deprecated = true)]
 [ApiVersion("2.0")]
 [Route("api/v{version:apiVersion}/[controller]")]
 [ApiController]
 [Authorize(AuthenticationSchemes = $"{JwtBearerDefaults.AuthenticationScheme},ApiKey")]
-public class ConfigurationController(IConfigurationService configurationService) : ControllerBase
+public class ConfigurationController(IAasGeneratorClient aasGeneratorClient) : ControllerBase
 {
     /// <summary>
     /// Retrieves the current ID generation configuration settings.
@@ -32,11 +32,14 @@ public class ConfigurationController(IConfigurationService configurationService)
     [Produces("application/json")]
     public async Task<ActionResult> GetIdConfiguration()
     {
-        var settings = await configurationService.GetIdGenerationSettings();
-
-        if (settings == null) return NotFound();
-
-        return Ok(settings);
+        try
+        {
+            return Ok(await aasGeneratorClient.GetIdGenerationSettingsAsync());
+        }
+        catch (AasGeneratorClientException exception)
+        {
+            return exception.ToActionResult(this);
+        }
     }
 
     /// <summary>
@@ -54,10 +57,14 @@ public class ConfigurationController(IConfigurationService configurationService)
     [Produces("application/json")]
     public async Task<ActionResult> PatchIdConfiguration([FromQuery] string idShortPath, string value)
     {
-        var result = await configurationService.PatchSingleIdGenerationSetting(idShortPath, value);
-
-        if (result == false) return NotFound();
-
-        return NoContent();
+        try
+        {
+            await aasGeneratorClient.PatchIdGenerationSettingAsync(idShortPath, value);
+            return NoContent();
+        }
+        catch (AasGeneratorClientException exception)
+        {
+            return exception.ToActionResult(this);
+        }
     }
 }

@@ -3,11 +3,16 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using MnestixApi.Controllers;
+using MnestixCore.AasCreator.Interfaces;
 using MnestixCore.AasGenerator;
 using MnestixCore.AasGenerator.Interfaces;
+using MnestixCore.Client;
+using MnestixCore.ConfigurationService.Interfaces;
 using MnestixCore.Dtos.InplaceGeneration;
 using MnestixCore.Errors;
+using MnestixCore.IdGenerator.Interfaces;
 using MnestixCore.TemplateBuilder;
+using MnestixCore.TemplateBuilder.Interfaces;
 using Moq;
 using Newtonsoft.Json.Linq;
 
@@ -28,7 +33,9 @@ public class InplaceGenerationControllerTests
     public void SetUp()
     {
         _aasGeneratorMock = new Mock<IAasGenerator>();
-        _controller = new InplaceGenerationController(_aasGeneratorMock.Object, Mock.Of<ILogger<InplaceGenerationController>>());
+        _controller = new InplaceGenerationController(
+            CreateClient(_aasGeneratorMock.Object),
+            Mock.Of<ILogger<InplaceGenerationController>>());
     }
 
     [Test]
@@ -112,4 +119,15 @@ public class InplaceGenerationControllerTests
         // ASSERT
         actionResult.Should().BeOfType<BadRequestObjectResult>();
     }
+
+    private static AasGeneratorClient CreateClient(IAasGenerator aasGenerator) =>
+        new(
+            Mock.Of<IAasCreatorService>(),
+            aasGenerator,
+            Mock.Of<IBlueprintProvider>(),
+            Mock.Of<IBlueprintCreator>(),
+            Mock.Of<ITemplateProvider>(),
+            Mock.Of<ITemplateCreator>(),
+            Mock.Of<IAasIdGeneratorService>(),
+            Mock.Of<IConfigurationService>());
 }

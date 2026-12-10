@@ -1,8 +1,13 @@
 using MnestixCore.AasCreator;
 using MnestixCore.AasCreator.Interfaces;
 using MnestixCore.AasGenerator;
+using MnestixCore.AasGenerator.Interfaces;
+using MnestixCore.Client;
+using MnestixCore.ConfigurationService.Interfaces;
 using MnestixCore.Dtos;
+using MnestixCore.IdGenerator.Interfaces;
 using MnestixCore.Shared;
+using MnestixCore.TemplateBuilder.Interfaces;
 using FluentAssertions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -31,7 +36,7 @@ public class AasCreatorControllerTest
         var mockService = new Mock<IAasCreatorService>();
         mockService.Setup(s => s.CreateAasWithSubmodelsAsync(It.IsAny<string>(), It.IsAny<CreateAasParameters?>(), It.IsAny<bool>()))
             .ReturnsAsync(new AasCreationWithSubmodelsResult(ids, AasCreationStatus.Created, Enumerable.Empty<AasGeneratorResult>()));
-        var controller = new AasCreatorController(mockLogger.Object, mockService.Object);
+        var controller = new AasCreatorController(mockLogger.Object, CreateClient(mockService.Object));
 
         // ACT
         var result = await controller.CreateAas(assetIdShort, false, null);
@@ -57,7 +62,7 @@ public class AasCreatorControllerTest
         var mockService = new Mock<IAasCreatorService>();
         mockService.Setup(s => s.CreateAasWithSubmodelsAsync(It.IsAny<string>(), It.IsAny<CreateAasParameters?>(), It.IsAny<bool>()))
             .ReturnsAsync(new AasCreationWithSubmodelsResult(ids, AasCreationStatus.Overwritten, Enumerable.Empty<AasGeneratorResult>(), "https://repo", previousAas: previous));
-        var controller = new AasCreatorController(mockLogger.Object, mockService.Object);
+        var controller = new AasCreatorController(mockLogger.Object, CreateClient(mockService.Object));
 
         // ACT
         var result = await controller.CreateAas(assetIdShort, true, new CreateAasRequest { BlueprintsIds = new[] { "bp1" }, Data = new JObject(), Language = "en" });
@@ -82,7 +87,7 @@ public class AasCreatorControllerTest
         var mockService = new Mock<IAasCreatorService>();
         mockService.Setup(s => s.CreateAasWithSubmodelsAsync(It.IsAny<string>(), It.IsAny<CreateAasParameters?>(), It.IsAny<bool>()))
             .ReturnsAsync(new AasCreationWithSubmodelsResult(ids, AasCreationStatus.Conflict, Enumerable.Empty<AasGeneratorResult>(), errorMessage: "AAS already exists, use overwrite=true to replace", orphanedSubmodelIds: new[] { "sm1" }));
-        var controller = new AasCreatorController(mockLogger.Object, mockService.Object);
+        var controller = new AasCreatorController(mockLogger.Object, CreateClient(mockService.Object));
 
         // ACT
         var result = await controller.CreateAas(assetIdShort, false, new CreateAasRequest { BlueprintsIds = new[] { "bp1" }, Data = new JObject(), Language = "en" });
@@ -91,9 +96,9 @@ public class AasCreatorControllerTest
         var objectResult = result.Result as ObjectResult;
         objectResult.Should().NotBeNull();
         objectResult!.StatusCode.Should().Be(StatusCodes.Status409Conflict);
-        var response = objectResult.Value as CreateAasConflictResponse;
+        var response = objectResult.Value as JObject;
         response.Should().NotBeNull();
-        response!.OrphanedSubmodelIds.Should().Contain("sm1");
+        response!["orphanedSubmodelIds"]!.ToObject<string[]>().Should().Contain("sm1");
     }
 
     [TestCase(true)]
@@ -107,7 +112,7 @@ public class AasCreatorControllerTest
         var mockService = new Mock<IAasCreatorService>();
         mockService.Setup(s => s.CreateAasWithSubmodelsAsync(It.IsAny<string>(), It.IsAny<CreateAasParameters?>(), It.IsAny<bool>()))
             .ReturnsAsync(new AasCreationWithSubmodelsResult(ids, AasCreationStatus.Created, Enumerable.Empty<AasGeneratorResult>()));
-        var controller = new AasCreatorController(mockLogger.Object, mockService.Object);
+        var controller = new AasCreatorController(mockLogger.Object, CreateClient(mockService.Object));
 
         // ACT
         await controller.CreateAas(assetIdShort, overwrite, null);
@@ -131,7 +136,7 @@ public class AasCreatorControllerTest
         var mockService = new Mock<IAasCreatorService>();
         mockService.Setup(s => s.CreateAasWithSubmodelsAsync(It.IsAny<string>(), It.IsAny<CreateAasParameters?>(), It.IsAny<bool>()))
             .ReturnsAsync(new AasCreationWithSubmodelsResult(ids, AasCreationStatus.Created, submodelResults));
-        var controller = new AasCreatorController(mockLogger.Object, mockService.Object);
+        var controller = new AasCreatorController(mockLogger.Object, CreateClient(mockService.Object));
 
         var request = new CreateAasRequest { BlueprintsIds = new[] { "blueprint1", "blueprint2" }, Data = new JObject(), Language = "en" };
 
@@ -160,7 +165,7 @@ public class AasCreatorControllerTest
         var mockService = new Mock<IAasCreatorService>();
         mockService.Setup(s => s.CreateAasWithSubmodelsAsync(It.IsAny<string>(), It.IsAny<CreateAasParameters?>(), It.IsAny<bool>()))
             .ReturnsAsync(new AasCreationWithSubmodelsResult(ids, AasCreationStatus.GenerationFailed, submodelResults, errorMessage: "Submodel generation failed. No AAS was created."));
-        var controller = new AasCreatorController(mockLogger.Object, mockService.Object);
+        var controller = new AasCreatorController(mockLogger.Object, CreateClient(mockService.Object));
 
         var request = new CreateAasRequest { BlueprintsIds = new[] { "blueprint1" }, Data = new JObject(), Language = "en" };
 
@@ -171,7 +176,7 @@ public class AasCreatorControllerTest
         var objectResult = result.Result as BadRequestObjectResult;
         objectResult.Should().NotBeNull();
         objectResult!.StatusCode.Should().Be(StatusCodes.Status400BadRequest);
-        var response = objectResult.Value as CreateAasResponse;
+        var response = (objectResult.Value as JObject)!.ToObject<CreateAasResponse>();
         response!.SubmodelResults.Should().HaveCount(1);
         response.SubmodelResults.First().Success.Should().BeFalse();
     }
@@ -186,7 +191,7 @@ public class AasCreatorControllerTest
         var mockService = new Mock<IAasCreatorService>();
         mockService.Setup(s => s.CreateAasWithSubmodelsAsync(It.IsAny<string>(), It.IsAny<CreateAasParameters?>(), It.IsAny<bool>()))
             .ReturnsAsync(new AasCreationWithSubmodelsResult(ids, AasCreationStatus.GenerationFailed, Enumerable.Empty<AasGeneratorResult>(), errorMessage: "BlueprintsIds provided but Data or Language is missing."));
-        var controller = new AasCreatorController(mockLogger.Object, mockService.Object);
+        var controller = new AasCreatorController(mockLogger.Object, CreateClient(mockService.Object));
 
         var request = new CreateAasRequest { BlueprintsIds = new[] { "blueprint1" } };
 
@@ -210,7 +215,7 @@ public class AasCreatorControllerTest
         var mockService = new Mock<IAasCreatorService>();
         mockService.Setup(s => s.CreateAasWithSubmodelsAsync(It.IsAny<string>(), It.IsAny<CreateAasParameters?>(), It.IsAny<bool>()))
             .ReturnsAsync(new AasCreationWithSubmodelsResult(ids, AasCreationStatus.UnknownError, Enumerable.Empty<AasGeneratorResult>(), errorMessage: "Failed to create AAS shell: boom"));
-        var controller = new AasCreatorController(mockLogger.Object, mockService.Object);
+        var controller = new AasCreatorController(mockLogger.Object, CreateClient(mockService.Object));
 
         var request = new CreateAasRequest { BlueprintsIds = new[] { "blueprint1" }, Data = new JObject(), Language = "en" };
 
@@ -229,9 +234,19 @@ public class AasCreatorControllerTest
     {
         // ARRANGE
         var assetIdShort = Guid.NewGuid().ToString();
+        var ids = Ids(assetIdShort);
         var mockLogger = new Mock<ILogger<AasCreatorController>>();
         var mockService = new Mock<IAasCreatorService>();
-        var controller = new AasCreatorController(mockLogger.Object, mockService.Object);
+        mockService.Setup(s => s.CreateAasWithSubmodelsAsync(
+                It.IsAny<string>(),
+                It.IsAny<CreateAasParameters?>(),
+                It.IsAny<bool>()))
+            .ReturnsAsync(new AasCreationWithSubmodelsResult(
+                ids,
+                AasCreationStatus.GenerationFailed,
+                Enumerable.Empty<AasGeneratorResult>(),
+                errorMessage: "DefaultThumbnail.Path is required when DefaultThumbnail is provided."));
+        var controller = new AasCreatorController(mockLogger.Object, CreateClient(mockService.Object));
 
         var request = new CreateAasRequest { DefaultThumbnail = new DefaultThumbnail { Path = "" } };
 
@@ -243,7 +258,7 @@ public class AasCreatorControllerTest
         objectResult.Should().NotBeNull();
         objectResult!.StatusCode.Should().Be(StatusCodes.Status400BadRequest);
         mockService.Verify(s => s.CreateAasWithSubmodelsAsync(
-            It.IsAny<string>(), It.IsAny<CreateAasParameters?>(), It.IsAny<bool>()), Times.Never);
+            It.IsAny<string>(), It.IsAny<CreateAasParameters?>(), It.IsAny<bool>()), Times.Once);
     }
 
     [Test]
@@ -257,7 +272,7 @@ public class AasCreatorControllerTest
         var mockService = new Mock<IAasCreatorService>();
         mockService.Setup(s => s.CreateAasWithSubmodelsAsync(It.IsAny<string>(), It.IsAny<CreateAasParameters?>(), It.IsAny<bool>()))
             .ReturnsAsync(new AasCreationWithSubmodelsResult(ids, AasCreationStatus.Created, Enumerable.Empty<AasGeneratorResult>()));
-        var controller = new AasCreatorController(mockLogger.Object, mockService.Object);
+        var controller = new AasCreatorController(mockLogger.Object, CreateClient(mockService.Object));
 
         var request = new CreateAasRequest { DefaultThumbnail = thumbnail };
 
@@ -287,7 +302,7 @@ public class AasCreatorControllerTest
         var mockService = new Mock<IAasCreatorService>();
         mockService.Setup(s => s.CreateAasWithSubmodelsAsync(It.IsAny<string>(), It.IsAny<CreateAasParameters?>(), It.IsAny<bool>()))
             .ReturnsAsync(new AasCreationWithSubmodelsResult(ids, AasCreationStatus.Created, Enumerable.Empty<AasGeneratorResult>()));
-        var controller = new AasCreatorController(mockLogger.Object, mockService.Object);
+        var controller = new AasCreatorController(mockLogger.Object, CreateClient(mockService.Object));
 
         var request = new CreateAasRequest { AssetKind = AssetKind.Type };
 
@@ -313,7 +328,7 @@ public class AasCreatorControllerTest
         var mockService = new Mock<IAasCreatorService>();
         mockService.Setup(s => s.CreateAasWithSubmodelsAsync(It.IsAny<string>(), It.IsAny<CreateAasParameters?>(), It.IsAny<bool>()))
             .ReturnsAsync(new AasCreationWithSubmodelsResult(ids, AasCreationStatus.Created, Enumerable.Empty<AasGeneratorResult>()));
-        var controller = new AasCreatorController(mockLogger.Object, mockService.Object);
+        var controller = new AasCreatorController(mockLogger.Object, CreateClient(mockService.Object));
 
         var request = new CreateAasRequest { AssetKind = AssetKind.NotApplicable };
 
@@ -339,7 +354,7 @@ public class AasCreatorControllerTest
         var mockService = new Mock<IAasCreatorService>();
         mockService.Setup(s => s.CreateAasWithSubmodelsAsync(It.IsAny<string>(), It.IsAny<CreateAasParameters?>(), It.IsAny<bool>()))
             .ReturnsAsync(new AasCreationWithSubmodelsResult(ids, AasCreationStatus.Created, Enumerable.Empty<AasGeneratorResult>()));
-        var controller = new AasCreatorController(mockLogger.Object, mockService.Object);
+        var controller = new AasCreatorController(mockLogger.Object, CreateClient(mockService.Object));
 
         var request = new CreateAasRequest { };
 
@@ -365,7 +380,7 @@ public class AasCreatorControllerTest
         var mockService = new Mock<IAasCreatorService>();
         mockService.Setup(s => s.CreateAasWithSubmodelsAsync(It.IsAny<string>(), It.IsAny<CreateAasParameters?>(), It.IsAny<bool>()))
             .ReturnsAsync(new AasCreationWithSubmodelsResult(ids, AasCreationStatus.Created, Enumerable.Empty<AasGeneratorResult>()));
-        var controller = new AasCreatorController(mockLogger.Object, mockService.Object);
+        var controller = new AasCreatorController(mockLogger.Object, CreateClient(mockService.Object));
 
         // ACT
         var result = await controller.CreateAas(assetIdShort, false, null);
@@ -375,4 +390,15 @@ public class AasCreatorControllerTest
         objectResult!.StatusCode.Should().Be(StatusCodes.Status201Created);
         mockService.Verify(s => s.CreateAasWithSubmodelsAsync(assetIdShort, null, false), Times.Once);
     }
+
+    private static AasGeneratorClient CreateClient(IAasCreatorService aasCreatorService) =>
+        new(
+            aasCreatorService,
+            Mock.Of<IAasGenerator>(),
+            Mock.Of<IBlueprintProvider>(),
+            Mock.Of<IBlueprintCreator>(),
+            Mock.Of<ITemplateProvider>(),
+            Mock.Of<ITemplateCreator>(),
+            Mock.Of<IAasIdGeneratorService>(),
+            Mock.Of<IConfigurationService>());
 }
