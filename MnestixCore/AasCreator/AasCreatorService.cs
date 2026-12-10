@@ -25,12 +25,14 @@ public class AasCreatorService(
     /// <inheritdoc />
     public async Task<AasCreationResult> CreateAasAsync(string assetIdShortParam, string? globalAssetId = null, AasCreationOptions? options = null, string? aasId = null)
     {
-        var aasIds = await aasIdGeneratorService.GenerateAasIdsAsync(assetIdShortParam, globalAssetId, aasId);
+        // Validate before ID generation so invalid input never reaches the repository.
         var validationError = ValidateMetadata(options);
         if (validationError != null)
         {
-            return new AasCreationResult(aasIds, AasCreationStatus.GenerationFailed, validationError);
+            return new AasCreationResult(UnresolvedAasIds(assetIdShortParam), AasCreationStatus.GenerationFailed, validationError);
         }
+
+        var aasIds = await aasIdGeneratorService.GenerateAasIdsAsync(assetIdShortParam, globalAssetId, aasId);
 
         var base64EncodedAasId = Base64StringDeAndEncoder.EncodeTo64(aasIds.aasId);
 
@@ -72,16 +74,18 @@ public class AasCreatorService(
         CreateAasParameters? input = null,
         bool overwrite = false)
     {
-        var aasIds = await aasIdGeneratorService.GenerateAasIdsAsync(assetIdShortParam, input?.GlobalAssetId, input?.AasId);
+        // Validate before ID generation so invalid input never reaches the repository.
         var validationError = ValidateMetadata(input?.Metadata);
         if (validationError != null)
         {
             return new AasCreationWithSubmodelsResult(
-                aasIds,
+                UnresolvedAasIds(assetIdShortParam),
                 AasCreationStatus.GenerationFailed,
                 Enumerable.Empty<AasGeneratorResult>(),
                 errorMessage: validationError);
         }
+
+        var aasIds = await aasIdGeneratorService.GenerateAasIdsAsync(assetIdShortParam, input?.GlobalAssetId, input?.AasId);
 
         var base64EncodedAasId = Base64StringDeAndEncoder.EncodeTo64(aasIds.aasId);
         var shellPath = $"{_repoProxyOptions.AasPath}/{base64EncodedAasId}";
@@ -124,6 +128,9 @@ public class AasCreatorService(
             builtResults,
             repoProxyClient.GetAasRepositoryUrl());
     }
+
+    private static AasIds UnresolvedAasIds(string assetIdShortParam) =>
+        new(string.Empty, assetIdShortParam, string.Empty, string.Empty);
 
     private static string? ValidateMetadata(AasCreationOptions? metadata)
     {

@@ -796,6 +796,24 @@ public class AasCreatorEndpointTests : IntegrationTestsBase
     }
 
     [Test]
+    public async Task CreateAas_WithThumbnailWithoutPath_WhenRepositoryUnavailable_ShouldReturnBadRequest()
+    {
+        // ARRANGE: invalid metadata must be rejected before any repository call
+        var json = @"{ ""defaultThumbnail"": { ""path"": """" } }";
+        var content = new StringContent(json, Encoding.UTF8, "application/json");
+
+        HttpClientMock.Setup(x => x.GetConfiguredClientAsync(It.IsAny<string>()))
+            .ThrowsAsync(new HttpRequestException("repository unavailable"));
+
+        // ACT
+        var responseContent = await PostContentAndEnsureSuccessStatusCodeAsync("/api/AasCreator/thumbnailNoRepo", content, StatusCodes.Status400BadRequest);
+
+        // ASSERT
+        responseContent.Should().Contain("DefaultThumbnail.Path is required");
+        HttpClientMock.Verify(x => x.GetConfiguredClientAsync(It.IsAny<string>()), Times.Never);
+    }
+
+    [Test]
     public async Task CreateAas_WithExtensionNameEmpty_ShouldReturnBadRequest()
     {
         // ARRANGE
