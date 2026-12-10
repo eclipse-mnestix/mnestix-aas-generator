@@ -11,6 +11,7 @@ using MnestixCore.IdGenerator.Interfaces;
 using MnestixCore.RestClientProvider;
 using MnestixCore.RestClientProvider.Interfaces;
 using MnestixCore.RestClientProvider.OpenIdClientProvider;
+using MnestixCore.Shared;
 using MnestixCore.TemplateBuilder;
 using MnestixCore.TemplateBuilder.Interfaces;
 
@@ -123,6 +124,35 @@ public class NuGetPackageContractTests
 
         services.Single(d => d.ServiceType == typeof(IHttpClientProvider))
             .ImplementationType.Should().Be(expected);
+    }
+
+    [TestCase(null)]
+    [TestCase("")]
+    [TestCase(" ; ")]
+    public void AddMnestixAasGenerator_WithoutServerUrls_ExplainsMissingConfiguration(string? serverUrls)
+    {
+        var baseUrlProvider = BuildBaseUrlProvider(serverUrls);
+
+        var act = () => baseUrlProvider.GetBaseUrl();
+
+        act.Should().Throw<InvalidOperationException>().WithMessage("*ServerUrls*");
+    }
+
+    [TestCase("http://repo:5065/repo", "http://repo:5065/repo/")]
+    [TestCase("http://first/;https://secure/", "https://secure/")]
+    [TestCase("http://first/;http://second/", "http://first/")]
+    public void AddMnestixAasGenerator_WithServerUrls_SelectsRepositoryBaseUrl(string serverUrls, string expected)
+    {
+        BuildBaseUrlProvider(serverUrls).GetBaseUrl().Should().Be(expected);
+    }
+
+    private static BaseUrlProvider BuildBaseUrlProvider(string? serverUrls)
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["ServerUrls"] = serverUrls })
+            .Build();
+        var services = new ServiceCollection().AddMnestixAasGenerator(configuration);
+        return services.BuildServiceProvider().GetRequiredService<BaseUrlProvider>();
     }
 
     [Test]

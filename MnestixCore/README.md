@@ -49,7 +49,10 @@ The registration reads the same configuration sections as the REST API:
 }
 ```
 
-`ServerUrls` is the repository or proxy base URL used by the package. Keep
+`ServerUrls` is the repository or proxy base URL used by the package. It is
+required: without it, the first repository operation fails with an error that
+names this setting. When several `;`-separated URLs are given, the first
+`https` URL wins, otherwise the first one. Keep
 credentials and API keys outside source control.
 
 ## Create an AAS from Blueprints
