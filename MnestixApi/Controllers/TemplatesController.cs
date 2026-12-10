@@ -2,8 +2,9 @@ using System.Diagnostics;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using MnestixApi.Controllers.deprecated;
-using MnestixCore.Errors;
+using MnestixCore.Dtos.AppSettingsOptions;
 using MnestixCore.TemplateBuilder.Interfaces;
 using Newtonsoft.Json.Linq;
 
@@ -16,22 +17,25 @@ namespace MnestixApi.Controllers;
 [Route("api/v{version:apiVersion}/[controller]")]
 [ApiController]
 [Authorize(AuthenticationSchemes = $"{JwtBearerDefaults.AuthenticationScheme},ApiKey")]
-public class TemplatesController : ControllerBase
+public class TemplatesController: ControllerBase
 {
     private readonly ILogger<TemplateController> _logger;
     private readonly ITemplateProvider _templateSubmodelProvider;
     private readonly ITemplateCreator _templateSubmodelCreator;
+    private readonly bool _isTemplatesApiConfigured;
 
     /// <inheritdoc />
     public TemplatesController(ILogger<TemplateController> logger,
         ITemplateProvider templateSubmodelProvider,
-        ITemplateCreator templateSubmodelCreator)
+        ITemplateCreator templateSubmodelCreator,
+        IOptions<ConfigurationOptions> configurationOptions)
     {
         _logger = logger;
         _templateSubmodelProvider = templateSubmodelProvider;
         _templateSubmodelCreator = templateSubmodelCreator;
+        _isTemplatesApiConfigured = !string.IsNullOrEmpty(configurationOptions.Value.SubmodelTemplatesApiUrl);
     }
-
+    
     /// <summary>
     /// Creates a new template in the templates AAS when the local endpoint is enabled.
     /// </summary>
@@ -47,6 +51,15 @@ public class TemplatesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult> CreateTemplate([FromBody] object template)
     {
+        if (_isTemplatesApiConfigured)
+        {
+            return Problem(
+                title: "Endpoint disabled",
+                detail: "SubmodelTemplatesApiUrl is configured. Use the remote templates API instead.",
+                statusCode: StatusCodes.Status403Forbidden
+            );
+        }
+
         try
         {
             var templateAsString = template.ToString();
@@ -59,20 +72,13 @@ public class TemplatesController : ControllerBase
             await _templateSubmodelCreator.AddNewSubmodelInTemplateAasAsync(templateAsString);
             return NoContent();
         }
-        catch (RemoteTemplateSourceConfiguredException ex)
-        {
-            return Problem(
-                title: "Endpoint disabled",
-                detail: ex.Message,
-                statusCode: StatusCodes.Status403Forbidden);
-        }
         catch (Exception e)
         {
             _logger.LogError("Could not add template.. Error: {E}", e.Message);
             return BadRequest();
         }
     }
-
+    
     /// <summary>
     /// Returns all submodel templates from the templates AAS.
     /// 

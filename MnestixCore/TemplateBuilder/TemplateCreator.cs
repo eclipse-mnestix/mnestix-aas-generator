@@ -2,7 +2,6 @@
 using Microsoft.Extensions.Options;
 using MnestixCore.Dtos;
 using MnestixCore.Dtos.AppSettingsOptions;
-using MnestixCore.Errors;
 using MnestixCore.RepoProxyClient.Interfaces;
 using MnestixCore.Shared;
 using MnestixCore.TemplateBuilder.Interfaces;
@@ -19,7 +18,6 @@ public class TemplateCreator : ITemplateCreator
     private readonly string _base64TemplateAasId;
     private readonly RepoProxyOptions _repoProxyOptions;
     private readonly ILogger<TemplateCreator> _logger;
-    private readonly bool _isRemoteTemplateSourceConfigured;
 
     public TemplateCreator(
         IRepoProxyClient repoProxyClient,
@@ -33,18 +31,11 @@ public class TemplateCreator : ITemplateCreator
 
         _repoProxyClient = repoProxyClient;
         _base64TemplateAasId = EncodeTo64(configurationOptions.Value.TemplatesAasId);
-        _isRemoteTemplateSourceConfigured =
-            !string.IsNullOrEmpty(configurationOptions.Value.SubmodelTemplatesApiUrl);
         _logger = logger;
     }
 
     public async Task AddNewSubmodelInTemplateAasAsync(string template)
     {
-        if (_isRemoteTemplateSourceConfigured)
-        {
-            throw new RemoteTemplateSourceConfiguredException();
-        }
-
         var templateSubmodelJson = JsonHelper.ParseWithoutDateUpgrade(template);
 
         if (string.IsNullOrEmpty(templateSubmodelJson["id"]?.ToString()))
