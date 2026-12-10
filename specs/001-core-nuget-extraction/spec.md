@@ -144,3 +144,4 @@ depending on the produced package in the package-validation path.
 |---|---|
 | 2026-11-25 | Initial specification based on the agreed grilling decisions and repository inspection |
 | 2026-11-26 | Added verified library-package and clean-consumer evidence |
+| 2026-12-10 | Review fixes restoring upstream REST behaviour (AC-N8), each pinned by a test: AAS metadata is validated before ID generation (400 without repository calls); the remote template source check is back in the controllers (v2 Templates returns 403 for any body, deprecated `addDefaultSubmodel` writes locally); an unparsable `EnableRepositoryOpenIdAuth` fails at registration. A missing `ServerUrls` still fails on first repository use, now with a message naming the setting. |

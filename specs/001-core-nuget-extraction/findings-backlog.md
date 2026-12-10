@@ -33,7 +33,7 @@ cleaned up.
 
 | ID | Finding | Cause | Evidence | Disposition | Severity |
 |---|---|---|---|---|---|
-| F1 | Reusable request validation was partly in controllers | API evolved before a package contract existed | thumbnail/extensions, payload limit, Blueprint validation, and Template source policy | Addressed for package parity | material |
+| F1 | Reusable request validation was partly in controllers | API evolved before a package contract existed | thumbnail/extensions, payload limit, and Blueprint validation; the Template source policy stays in the controllers to keep REST status codes | Addressed for package parity | material |
 | F2 | DI composition was API-owned and manually enumerated | No package registration entry point existed | former registrations in `MnestixApi/Program.cs` | Addressed by package composition root | material |
 | F3 | `Core.Tests` referenced `MnestixApi` without using it | Historical project coupling | former unused project reference | Addressed as boundary fix | minor |
 | F4 | Public contracts expose `JObject` directly | Existing JSON-centric implementation | `IAasGenerator`, providers, and DTOs | Keep for compatibility | material |
@@ -77,3 +77,4 @@ scope only when linked to an accepted requirement and test scenario.
 | 2026-11-25 | Initial findings captured before implementation |
 | 2026-11-26 | Recorded the first locally produced package size |
 | 2026-11-26 | Marked package-boundary findings addressed without expanding the deferred refactor scope |
+| 2026-12-10 | F1: Template source policy moved back to the controllers after review found REST regressions |
