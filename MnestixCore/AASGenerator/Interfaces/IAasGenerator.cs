@@ -25,6 +25,9 @@ public interface IAasGenerator
     /// <param name="debug">whether to include debug logs in the results</param>
     /// <param name="preamble">optional context message logged as the first entry per blueprint (e.g. caller info)</param>
     /// <returns>A result for each requested Blueprint; individual failures do not throw by default.</returns>
+    /// <exception cref="MnestixCore.Errors.PayloadLimitExceededException">
+    /// More Blueprint IDs than <c>AasGenerator:MaxPayloadLimit</c> were requested. Thrown before any repository call.
+    /// </exception>
     Task<IEnumerable<AasGeneratorResult>> AddDataToAasAsync(string base64EncodedAasId, IEnumerable<string> blueprintsIds, JObject data, string? language, bool debug = false, string? preamble = null);
 
     /// <summary>

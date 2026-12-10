@@ -34,7 +34,7 @@ public class DataIngestControllerTests
     }
 
     [Test]
-    public async Task AddDataToAas_WithPayloadLimitFailure_Returns400FromGeneratorResult()
+    public async Task AddDataToAas_WhenGeneratorThrowsPayloadLimitExceeded_Returns400()
     {
         var request = new AddDataToAasRequest
         {
@@ -49,19 +49,14 @@ public class DataIngestControllerTests
                 It.IsAny<string?>(),
                 It.IsAny<bool>(),
                 It.IsAny<string?>()))
-            .ReturnsAsync(request.BlueprintsIds.Select(id => new AasGeneratorResult
-            {
-                BlueprintId = id,
-                Success = false,
-                Error = new AasGeneratorErrorDto(
-                    AasGeneratorErrorCode.InvalidInput,
-                    "Too many blueprint IDs. Up to 200 blueprints can be added at once.",
-                    null)
-            }));
+            .ThrowsAsync(new PayloadLimitExceededException(200));
 
         var actionResult = await _controller.AddDataToAas("dGVzdA==", request);
 
-        actionResult.Should().BeOfType<BadRequestObjectResult>();
+        var badRequest = actionResult.Should().BeOfType<BadRequestObjectResult>().Subject;
+        var error = badRequest.Value.Should().BeOfType<AasGeneratorErrorDto>().Subject;
+        error.Code.Should().Be(AasGeneratorErrorCode.InvalidInput);
+        error.Message.Should().Be("Too many blueprint IDs. Up to 200 blueprints can be added at once.");
         _aasGeneratorMock.Verify(
             x => x.AddDataToAasAsync(
                 It.IsAny<string>(),

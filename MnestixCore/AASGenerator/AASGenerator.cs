@@ -63,15 +63,7 @@ public class AasGenerator : IAasGenerator
         var blueprintIdList = blueprintsIds.ToList();
         if (blueprintIdList.Count > _aasGeneratorOptions.MaxPayloadLimit)
         {
-            return blueprintIdList.Select(id => new AasGeneratorResult
-            {
-                Success = false,
-                BlueprintId = id,
-                Error = new AasGeneratorErrorDto(
-                    AasGeneratorErrorCode.InvalidInput,
-                    $"Too many blueprint IDs. Up to {_aasGeneratorOptions.MaxPayloadLimit} blueprints can be added at once.",
-                    null)
-            });
+            throw new PayloadLimitExceededException(_aasGeneratorOptions.MaxPayloadLimit);
         }
 
         if (!IsBase64UrlSafe(base64EncodedAasId))

@@ -1,4 +1,5 @@
-﻿using MnestixCore.AasGenerator.Interfaces;
+﻿using MnestixCore.AasGenerator;
+using MnestixCore.AasGenerator.Interfaces;
 using MnestixCore.Dtos.AddDataToAas;
 using MnestixCore.Errors;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -42,14 +43,14 @@ public class DataIngestController : ControllerBase
     {
         _logger.LogInformation("invoked DataIngest/{AasId}/ with blueprintIds: {BlueprintIds}", base64EncodedAasId, string.Join(", ", requestBody.BlueprintsIds));
 
-        var results = (await _aasGenerator.AddDataToAasAsync(base64EncodedAasId, requestBody.BlueprintsIds, requestBody.Data, requestBody.Language, requestBody.Debug)).ToList();
-        if (results.Count > 0
-            && results.All(result =>
-                !result.Success
-                && result.Error?.Code == AasGeneratorErrorCode.InvalidInput
-                && result.Error.Message.StartsWith("Too many blueprint IDs.", StringComparison.Ordinal)))
+        List<AasGeneratorResult> results;
+        try
         {
-            return BadRequest(results[0].Error);
+            results = (await _aasGenerator.AddDataToAasAsync(base64EncodedAasId, requestBody.BlueprintsIds, requestBody.Data, requestBody.Language, requestBody.Debug)).ToList();
+        }
+        catch (PayloadLimitExceededException ex)
+        {
+            return BadRequest(ex.ToErrorDto());
         }
 
         var responseBody = new AddDataToAasResponse
