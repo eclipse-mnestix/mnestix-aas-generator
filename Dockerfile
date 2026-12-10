@@ -29,11 +29,10 @@ RUN dotnet restore "./MnestixApi.Package.sln" \
     -p:UseMnestixAasGeneratorPackage=true \
     -p:MnestixAasGeneratorPackageVersion=$MNESTIX_AAS_GENERATOR_PACKAGE_VERSION
 
-# tests
+# tests run on the build platform; -a $TARGETARCH would need a target-arch dotnet host when cross-building
 RUN dotnet test "./MnestixApi.Package.sln" \
     -c $BUILD_CONFIGURATION \
     --no-restore \
-    -a $TARGETARCH \
     -p:UseMnestixAasGeneratorPackage=true \
     -p:MnestixAasGeneratorPackageVersion=$MNESTIX_AAS_GENERATOR_PACKAGE_VERSION \
     --logger "trx;LogFileName=TestResults.trx"
