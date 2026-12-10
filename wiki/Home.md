@@ -69,3 +69,4 @@ BaSyx repository addresses are configured via `ReverseProxy__Clusters` environme
 - [API Documentation](API-Documentation) - REST API endpoints reference
 - [Blueprint and Rules](Blueprint-and-Rules) - How to create blueprints and mapping rules for automated Submodel generation
 - [Rules Engine Architecture](Rules-Engine-Architecture) - Pipeline processing internals and rule system design
+- [NuGet Package](NuGet-Package) - Building, testing and releasing the `Mnestix.AasGenerator` package

@@ -7,6 +7,7 @@
 - [API Documentation](API-Documentation)
 - [Blueprint and Rules](Blueprint-and-Rules)
 - [Rules Engine Architecture](Rules-Engine-Architecture)
+- [NuGet Package](NuGet-Package)
 
 ## Migration
 
