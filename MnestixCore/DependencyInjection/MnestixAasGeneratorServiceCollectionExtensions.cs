@@ -104,9 +104,10 @@ public static class MnestixAasGeneratorServiceCollectionExtensions
         IServiceCollection services,
         IConfiguration configuration)
     {
-        var repositoryOpenIdEnabled = bool.TryParse(
-            configuration[$"{RepositoryOpenIdConfiguration.Options}:EnableRepositoryOpenIdAuth"],
-            out var enabled) && enabled;
+        // GetValue throws on unparsable values, so a typo cannot silently disable repository auth.
+        var repositoryOpenIdEnabled = configuration
+            .GetSection(RepositoryOpenIdConfiguration.Options)
+            .GetValue<bool>("EnableRepositoryOpenIdAuth", false);
 
         if (repositoryOpenIdEnabled)
         {

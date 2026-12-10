@@ -6,7 +6,11 @@ using Microsoft.Extensions.DependencyInjection;
 using MnestixCore.AasCreator.Interfaces;
 using MnestixCore.AasGenerator.Interfaces;
 using MnestixCore.ConfigurationService.Interfaces;
+using MnestixCore.DependencyInjection;
 using MnestixCore.IdGenerator.Interfaces;
+using MnestixCore.RestClientProvider;
+using MnestixCore.RestClientProvider.Interfaces;
+using MnestixCore.RestClientProvider.OpenIdClientProvider;
 using MnestixCore.TemplateBuilder;
 using MnestixCore.TemplateBuilder.Interfaces;
 
@@ -83,6 +87,42 @@ public class NuGetPackageContractTests
             scope.ServiceProvider.GetService(capability).Should().NotBeNull(
                 $"{capability.Name} is part of the supported package contract");
         }
+    }
+
+    [TestCase("1")]
+    [TestCase("yes")]
+    public void AddMnestixAasGenerator_InvalidRepositoryOpenIdFlag_Throws(string value)
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["RepositoryOpenIdConnect:EnableRepositoryOpenIdAuth"] = value
+            })
+            .Build();
+
+        var act = () => new ServiceCollection().AddMnestixAasGenerator(configuration);
+
+        act.Should().Throw<InvalidOperationException>(
+            "an unparsable flag must not silently disable repository authentication");
+    }
+
+    [TestCase("true", typeof(HttpClientTokenProvider))]
+    [TestCase("false", typeof(HttpClientProvider))]
+    [TestCase(null, typeof(HttpClientProvider))]
+    public void AddMnestixAasGenerator_RepositoryOpenIdFlag_SelectsHttpClientProvider(string? value, Type expected)
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["RepositoryOpenIdConnect:EnableRepositoryOpenIdAuth"] = value
+            })
+            .Build();
+        var services = new ServiceCollection();
+
+        services.AddMnestixAasGenerator(configuration);
+
+        services.Single(d => d.ServiceType == typeof(IHttpClientProvider))
+            .ImplementationType.Should().Be(expected);
     }
 
     [Test]
