@@ -155,7 +155,17 @@ Token handling is automatic:
 All services can be resolved from the root service provider; no scope is
 needed. To obtain tokens differently, register your own `IAccessTokenService`
 before calling `AddMnestixAasGenerator`. It returns the token and its expiry
-(`AccessToken`); caching, renewal and the `401` retry still apply.
+(`AccessToken`); caching, renewal and the `401` retry still apply, and the
+`ClientId`/`Authority` settings are then not required.
+
+Things to know:
+
+- A repository that answers `401` for reasons unrelated to the token (for
+  example a wrong audience) costs one extra token request per call.
+- The repository client is created on the first call and keeps that
+  `ServerUrls` value until the process restarts.
+- A failed token request appears as the inner exception of the
+  `RepoProxyException` thrown by the repository call.
 
 ## What must exist in the repository
 
