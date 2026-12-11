@@ -8,7 +8,6 @@ using MnestixApi.Controllers.deprecated;
 using MnestixCore.Errors;
 using MnestixCore.TemplateBuilder;
 using MnestixCore.TemplateBuilder.Interfaces;
-using Newtonsoft.Json.Linq;
 
 namespace MnestixApi.Controllers;
 
@@ -25,19 +24,15 @@ public class BlueprintsController : ControllerBase
     private readonly ILogger<BlueprintsController> _logger;
     private readonly IBlueprintProvider _customTemplateSubmodelsProvider;
     private readonly IBlueprintCreator _customTemplateSubmodelCreator;
-    private readonly IBlueprintValidator _blueprintValidator;
-
 
     /// <inheritdoc />
     public BlueprintsController(ILogger<BlueprintsController> logger,
         IBlueprintCreator customTemplateSubmodelCreator,
-        IBlueprintProvider customTemplateSubmodelsProvider,
-        IBlueprintValidator blueprintValidator)
+        IBlueprintProvider customTemplateSubmodelsProvider)
     {
         _logger = logger;
         _customTemplateSubmodelsProvider = customTemplateSubmodelsProvider;
         _customTemplateSubmodelCreator = customTemplateSubmodelCreator;
-        _blueprintValidator = blueprintValidator;
     }
 
     /// <summary>
@@ -91,7 +86,7 @@ public class BlueprintsController : ControllerBase
             return BadRequest();
         }
     }
-    
+
     /// <summary>
     /// Creates a new blueprint of the given submodel semantic id. 
     /// </summary>
@@ -111,18 +106,15 @@ public class BlueprintsController : ControllerBase
 
             Debug.Assert(defaultSubmodelString != null, nameof(defaultSubmodelString) + " != null");
 
-            var json = JObject.Parse(defaultSubmodelString);
-            var validationErrors = _blueprintValidator.Validate(json);
-            if (validationErrors.Count > 0)
-            {
-                return UnprocessableEntity(new { errors = validationErrors });
-            }
-
             var submodelIdentifier =
                 await _customTemplateSubmodelCreator.CreateNewSubmodelInBlueprintAasAsync(defaultSubmodelString);
             _logger.LogInformation("... Custom submodel created. Return new submodelIdentifier {SubmodelIdentifier}",
                 submodelIdentifier);
             return Ok(submodelIdentifier);
+        }
+        catch (BlueprintValidationException ex)
+        {
+            return UnprocessableEntity(new { errors = ex.Errors });
         }
         catch (RepoProxyException ex) when (ex.StatusCode.HasValue)
         {
@@ -140,7 +132,7 @@ public class BlueprintsController : ControllerBase
             return BadRequest();
         }
     }
-    
+
     /// <summary>
     /// Updates a blueprint. 
     /// </summary>
@@ -161,17 +153,14 @@ public class BlueprintsController : ControllerBase
 
             Debug.Assert(blueprintAsString != null, nameof(blueprintAsString) + " != null");
 
-            var json = JObject.Parse(blueprintAsString);
-            var validationErrors = _blueprintValidator.Validate(json);
-            if (validationErrors.Count > 0)
-            {
-                return UnprocessableEntity(new { errors = validationErrors });
-            }
-
             await _customTemplateSubmodelCreator.UpdateSubmodelInBlueprintAasAsync(blueprintAsString,
                 submodelId);
             _logger.LogInformation("... blueprint updated");
             return NoContent();
+        }
+        catch (BlueprintValidationException ex)
+        {
+            return UnprocessableEntity(new { errors = ex.Errors });
         }
         catch (RepoProxyException ex) when (ex.StatusCode.HasValue)
         {
@@ -189,7 +178,7 @@ public class BlueprintsController : ControllerBase
             return BadRequest();
         }
     }
-    
+
     /// <summary>
     /// Deletes a blueprint identified by the base64-encoded template ID.
     /// </summary>
@@ -213,12 +202,12 @@ public class BlueprintsController : ControllerBase
         {
             _logger.LogInformation($"DeleteBlueprint {base64EncodedBlueprintId}");
             await _customTemplateSubmodelCreator.DeleteSubmodelInBlueprintAasAsync(base64EncodedBlueprintId);
-           
+
             return NoContent();
         }
         catch (RepoProxyException repoException)
         {
-            if(repoException.ErrorCode == ErrorCodes.CouldNotFind) return NotFound(repoException?.InnerException?.Message);
+            if (repoException.ErrorCode == ErrorCodes.CouldNotFind) return NotFound(repoException?.InnerException?.Message);
 
             return BadRequest();
         }

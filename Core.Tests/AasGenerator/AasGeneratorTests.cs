@@ -78,7 +78,34 @@ public class AasGeneratorTests
         result.Should().BeEquivalentTo(Array.Empty<AasGeneratorResult>());
     }
 
-            [Test]
+    [Test]
+    public async Task AddDataToAasAsync_MoreBlueprintsThanConfiguredLimit_ThrowsWithoutRepositoryCalls()
+    {
+        var generator = new MnestixCore.AasGenerator.AasGenerator(
+            _dataToInstanceMapper,
+            _repoProxyClientMock.Object,
+            _templateSubmodelsProviderMock.Object,
+            _idGeneratorMock.Object,
+            _repoProxyOptions,
+            _loggerMock.Object,
+            Options.Create(new AasGeneratorOptions { MaxPayloadLimit = 2 }));
+        var blueprintIds = new[] { "bp1", "bp2", "bp3" };
+
+        var act = () => generator.AddDataToAasAsync(
+            TestBase64EncodedAasId,
+            blueprintIds,
+            new JObject(),
+            "en");
+
+        var thrown = await act.Should().ThrowAsync<PayloadLimitExceededException>();
+        thrown.Which.Limit.Should().Be(2);
+        thrown.Which.ToErrorDto().Code.Should().Be(AasGeneratorErrorCode.InvalidInput);
+        thrown.Which.Message.Should().Be("Too many blueprint IDs. Up to 2 blueprints can be added at once.");
+        _templateSubmodelsProviderMock.VerifyNoOtherCalls();
+        _repoProxyClientMock.VerifyNoOtherCalls();
+    }
+
+    [Test]
     public async Task AddDataToAasAsync_MandatoryAndOptionalField_Success()
     {
         await RunDataIngestTest("MandatoryAndOptionalField");

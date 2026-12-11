@@ -28,6 +28,7 @@ public class AasGenerator : IAasGenerator
     private readonly IBlueprintProvider _blueprintProvider;
     private readonly IAasIdGeneratorService _idGenerator;
     private readonly RepoProxyOptions _repoProxyOptions;
+    private readonly AasGeneratorOptions _aasGeneratorOptions;
     private readonly ILogger<AasGenerator> _logger;
 
     public AasGenerator(
@@ -36,13 +37,15 @@ public class AasGenerator : IAasGenerator
         IBlueprintProvider blueprintProvider,
         IAasIdGeneratorService idGenerator,
         IOptions<RepoProxyOptions> repoProxyOptions,
-        ILogger<AasGenerator> logger)
+        ILogger<AasGenerator> logger,
+        IOptions<AasGeneratorOptions>? aasGeneratorOptions = null)
     {
         _dataToInstanceMapper = dataToInstanceMapper;
         _repoProxyClient = repoProxyClient;
         _blueprintProvider = blueprintProvider;
         _idGenerator = idGenerator;
         _repoProxyOptions = repoProxyOptions.Value ?? throw new ArgumentNullException(nameof(repoProxyOptions));
+        _aasGeneratorOptions = aasGeneratorOptions?.Value ?? new AasGeneratorOptions();
         _logger = logger;
     }
 
@@ -57,10 +60,16 @@ public class AasGenerator : IAasGenerator
     /// <returns>Collection of results indicating success or failure for each processed blueprint.</returns>
     public async Task<IEnumerable<AasGeneratorResult>> AddDataToAasAsync(string base64EncodedAasId, IEnumerable<string> blueprintsIds, JObject data, string? language, bool debug = false, string? preamble = null)
     {
+        var blueprintIdList = blueprintsIds.ToList();
+        if (blueprintIdList.Count > _aasGeneratorOptions.MaxPayloadLimit)
+        {
+            throw new PayloadLimitExceededException(_aasGeneratorOptions.MaxPayloadLimit);
+        }
+
         if (!IsBase64UrlSafe(base64EncodedAasId))
         {
             _logger.LogWarning("Invalid Base64UrlEncoded AAS ID received: {AasId}", base64EncodedAasId);
-            return blueprintsIds.Select(id => new AasGeneratorResult
+            return blueprintIdList.Select(id => new AasGeneratorResult
             {
                 Success = false,
                 BlueprintId = id,
@@ -68,7 +77,7 @@ public class AasGenerator : IAasGenerator
             });
         }
 
-        var blueprintsResults = blueprintsIds.Select(async blueprintId =>
+        var blueprintsResults = blueprintIdList.Select(async blueprintId =>
         {
             var workflowLogger = new WorkflowLogger(_logger);
             var built = await BuildSubmodelInternalAsync(blueprintId, data, language, debug, preamble, workflowLogger, targetAasId: base64EncodedAasId);

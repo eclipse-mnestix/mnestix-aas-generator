@@ -2,11 +2,14 @@
 
 namespace MnestixCore.TemplateBuilder.Interfaces;
 
+/// <summary>
+/// Retrieves Submodel Templates from the configured local or remote Template source.
+/// </summary>
 public interface ITemplateProvider
 {
     /// <summary>
-    /// Provides all submodels from the template AAS
+    /// Retrieves all available Submodel Templates.
     /// </summary>
-    /// <returns>All submodel as json array.</returns>
-    public Task<JArray> GetAllTemplateSubmodelsAsync();
+    /// <returns>A JSON array containing complete Submodel Template documents.</returns>
+    Task<JArray> GetAllTemplateSubmodelsAsync();
 }

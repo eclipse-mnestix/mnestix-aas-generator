@@ -1,0 +1,88 @@
+name: Publish Mnestix.AasGenerator
+
+on:
+  workflow_dispatch:
+    inputs:
+      package_version:
+        description: Prerelease package version
+        required: true
+        default: 1.7.0-alpha.manual
+        type: string
+  push:
+    tags:
+      - 'aas-generator-v*'
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    name: Test, pack, and publish
+    runs-on: ubuntu-latest
+    env:
+      NUGET_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve package version
+        id: version
+        shell: bash
+        env:
+          DISPATCH_VERSION: ${{ inputs.package_version }}
+        run: |
+          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
+            version="${DISPATCH_VERSION}"
+          else
+            version="${GITHUB_REF_NAME#aas-generator-v}"
+          fi
+
+          if [[ ! "${version}" =~ ^[0-9]+\.[0-9]+\.[0-9]+-alpha\.[0-9A-Za-z.-]+$ ]]; then
+            echo "Expected an alpha SemVer such as 1.7.0-alpha.1, got '${version}'." >&2
+            exit 1
+          fi
+
+          echo "value=${version}" >> "$GITHUB_OUTPUT"
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+          source-url: https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json
+
+      - name: Restore library solution
+        run: dotnet restore MnestixLibrary.sln
+
+      - name: Test library solution
+        run: dotnet test MnestixLibrary.sln --configuration Release --no-restore
+
+      - name: Pack library
+        run: >
+          dotnet pack MnestixCore/MnestixCore.csproj
+          --configuration Release
+          --no-restore
+          --output artifacts/packages
+          -p:PackageVersion=${{ steps.version.outputs.value }}
+
+      - name: Restore clean package consumer
+        run: >
+          dotnet restore Package.Consumer.Tests/Package.Consumer.Tests.csproj
+          --configfile Package.Consumer.Tests/NuGet.config
+          -p:MnestixAasGeneratorPackageVersion=${{ steps.version.outputs.value }}
+
+      - name: Test clean package consumer
+        run: >
+          dotnet test Package.Consumer.Tests/Package.Consumer.Tests.csproj
+          --configuration Release
+          --no-restore
+          -p:MnestixAasGeneratorPackageVersion=${{ steps.version.outputs.value }}
+
+      - name: Publish to GitHub Packages
+        run: >
+          dotnet nuget push
+          artifacts/packages/Mnestix.AasGenerator.${{ steps.version.outputs.value }}.nupkg
+          --source https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json
+          --api-key "$NUGET_AUTH_TOKEN"
+          --skip-duplicate

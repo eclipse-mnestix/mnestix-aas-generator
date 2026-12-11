@@ -1,0 +1,110 @@
+name: NuGet package validation
+
+on:
+  push:
+    branches: ['main', 'dev']
+  pull_request:
+    branches: ['dev']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Test and pack library
+    runs-on: ubuntu-latest
+    outputs:
+      package_version: ${{ steps.version.outputs.value }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set package version
+        id: version
+        shell: bash
+        run: echo "value=1.7.0-alpha.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore library solution
+        run: dotnet restore MnestixLibrary.sln
+
+      - name: Test library solution
+        run: dotnet test MnestixLibrary.sln --configuration Release --no-restore
+
+      - name: Pack library
+        run: >
+          dotnet pack MnestixCore/MnestixCore.csproj
+          --configuration Release
+          --no-restore
+          --output artifacts/packages
+          -p:PackageVersion=${{ steps.version.outputs.value }}
+
+      - name: Restore clean package consumer
+        run: >
+          dotnet restore Package.Consumer.Tests/Package.Consumer.Tests.csproj
+          --configfile Package.Consumer.Tests/NuGet.config
+          -p:MnestixAasGeneratorPackageVersion=${{ steps.version.outputs.value }}
+
+      - name: Test clean package consumer
+        run: >
+          dotnet test Package.Consumer.Tests/Package.Consumer.Tests.csproj
+          --configuration Release
+          --no-restore
+          -p:MnestixAasGeneratorPackageVersion=${{ steps.version.outputs.value }}
+
+      - name: Upload package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mnestix-aas-generator-${{ steps.version.outputs.value }}
+          path: artifacts/packages/Mnestix.AasGenerator.${{ steps.version.outputs.value }}.nupkg
+          if-no-files-found: error
+          retention-days: 14
+
+  api:
+    name: Test API from package artifact
+    needs: package
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download package artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: mnestix-aas-generator-${{ needs.package.outputs.package_version }}
+          path: artifacts/packages
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore API package solution
+        run: >
+          dotnet restore MnestixApi.Package.sln
+          --configfile NuGet.Package.config
+          -p:UseMnestixAasGeneratorPackage=true
+          -p:MnestixAasGeneratorPackageVersion=${{ needs.package.outputs.package_version }}
+
+      - name: Test API package solution
+        run: >
+          dotnet test MnestixApi.Package.sln
+          --configuration Release
+          --no-restore
+          -p:UseMnestixAasGeneratorPackage=true
+          -p:MnestixAasGeneratorPackageVersion=${{ needs.package.outputs.package_version }}
+
+      - name: Build package-consuming image
+        run: >
+          docker build
+          --build-arg PACK_MNESTIX_AAS_GENERATOR=false
+          --build-arg MNESTIX_AAS_GENERATOR_PACKAGE_VERSION=${{ needs.package.outputs.package_version }}
+          --tag mnestix-aas-generator:package-validation
+          .

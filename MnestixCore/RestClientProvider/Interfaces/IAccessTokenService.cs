@@ -9,21 +9,15 @@ namespace MnestixCore.RestClientProvider.Interfaces;
 /// This service is responsible for interacting with an OpenID Connect provider to 
 /// obtain OAuth2 access tokens. It uses configuration settings provided via 
 /// <see cref="RepositoryOpenIdConfiguration"/> to communicate with the authentication 
-/// server. 
+/// server. Callers do not need to cache the result: the repository client reuses a token
+/// until shortly before <see cref="AccessToken.ExpiresAt"/> and requests a new one on demand.
+/// Register your own implementation before <c>AddMnestixAasGenerator</c> to obtain tokens differently.
 /// </remarks>
 public interface IAccessTokenService
 {
     /// <summary>
-    /// Asynchronously retrieves an access token using the client credentials flow.
+    /// Asynchronously retrieves a new access token using the client credentials flow.
     /// </summary>
-    /// <remarks>
-    /// This method communicates with the authentication server to obtain an OAuth2 
-    /// access token. It performs a request to the token endpoint using the client 
-    /// credentials provided in the configuration. 
-    /// </remarks>
-    /// <returns>
-    /// A task that represents the asynchronous operation. The task result contains 
-    /// the access token as a string.
-    /// </returns>
-    public Task<string> GetTokenAsync();
+    /// <returns>The token and its expiry.</returns>
+    public Task<AccessToken> GetTokenAsync();
 }

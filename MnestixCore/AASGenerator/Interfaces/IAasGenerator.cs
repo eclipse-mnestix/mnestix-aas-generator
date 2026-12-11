@@ -2,6 +2,13 @@
 
 namespace MnestixCore.AasGenerator.Interfaces;
 
+/// <summary>
+/// Generates Submodel instances from Blueprints and structured JSON data.
+/// </summary>
+/// <remarks>
+/// Use <see cref="BuildSubmodelAsync"/> for an in-memory operation. The other methods
+/// persist Submodels or references through the configured repository adapter.
+/// </remarks>
 public interface IAasGenerator
 {
     /// <summary>
@@ -17,7 +24,10 @@ public interface IAasGenerator
     /// <param name="language">the language that will be used when encountering a multi language property</param>
     /// <param name="debug">whether to include debug logs in the results</param>
     /// <param name="preamble">optional context message logged as the first entry per blueprint (e.g. caller info)</param>
-    /// <returns>a list of results for each template</returns>
+    /// <returns>A result for each requested Blueprint; individual failures do not throw by default.</returns>
+    /// <exception cref="MnestixCore.Errors.PayloadLimitExceededException">
+    /// More Blueprint IDs than <c>AasGenerator:MaxPayloadLimit</c> were requested. Thrown before any repository call.
+    /// </exception>
     Task<IEnumerable<AasGeneratorResult>> AddDataToAasAsync(string base64EncodedAasId, IEnumerable<string> blueprintsIds, JObject data, string? language, bool debug = false, string? preamble = null);
 
     /// <summary>
@@ -28,13 +38,17 @@ public interface IAasGenerator
     /// <param name="language">Preferred language code for localized text.</param>
     /// <param name="debug">Whether to include debug logs in the result.</param>
     /// <param name="preamble">Optional context message logged as the first entry.</param>
-    /// <returns>A <see cref="BuiltSubmodel"/> with the in-memory instance and per-blueprint result.</returns>
+    /// <returns>
+    /// A <see cref="BuiltSubmodel"/> containing the in-memory instance when successful
+    /// and a structured generation result in all cases.
+    /// </returns>
     Task<BuiltSubmodel> BuildSubmodelAsync(string blueprintId, JObject data, string? language, bool debug = false, string? preamble = null);
 
     /// <summary>
     /// Posts an already-built submodel instance body to the repository. Does not create a shell reference.
     /// </summary>
     /// <param name="submodelInstance">The submodel instance to persist.</param>
-    /// <returns>The id of the persisted submodel.</returns>
+    /// <returns>The identifier returned for the persisted Submodel.</returns>
+    /// <exception cref="ArgumentException">The supplied JSON has no Submodel identifier.</exception>
     Task<string> PostSubmodelAsync(JObject submodelInstance);
 }

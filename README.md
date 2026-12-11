@@ -21,6 +21,8 @@ The Mnestix AAS Generator enables automated creation of Asset Administration She
 - [API Reference](https://github.com/eclipse-mnestix/mnestix-aas-generator/wiki/API-Documentation) - Complete REST API documentation
 - [Blueprint & Rules Guide](https://github.com/eclipse-mnestix/mnestix-aas-generator/wiki/Blueprint-and-Rules) - How to create and configure Blueprints
 - [Rules Engine Architecture](https://github.com/eclipse-mnestix/mnestix-aas-generator/wiki/Rules-Engine-Architecture) - Internal pipeline architecture (for developers)
+- [Package README](MnestixCore/README.md) - Using the `Mnestix.AasGenerator` NuGet package in a .NET application
+- [NuGet Package](https://github.com/eclipse-mnestix/mnestix-aas-generator/wiki/NuGet-Package) - Building, testing and releasing the package (for maintainers)
 
 ## Build & Run locally
 

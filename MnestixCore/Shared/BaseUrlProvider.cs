@@ -22,10 +22,11 @@ public class BaseUrlProvider
     /// E.g.: https://mydomain.de:7064/
     /// </summary>
     /// <returns>The base url with trailing slash</returns>
-    /// <exception cref="InvalidOperationException">The base url must be set on startup</exception>
+    /// <exception cref="InvalidOperationException">No base url was configured through <c>ServerUrls</c> or <see cref="SetBaseUrl"/>.</exception>
     public string GetBaseUrl()
     {
-        return _baseUrl ?? throw new InvalidOperationException("The base url must be set on startup.");
+        return _baseUrl ?? throw new InvalidOperationException(
+            "The repository base url is not set. Configure 'ServerUrls' with the AAS repository or Mnestix proxy URL.");
     }
 
 

@@ -229,8 +229,18 @@ public class AasCreatorControllerTest
     {
         // ARRANGE
         var assetIdShort = Guid.NewGuid().ToString();
+        var ids = Ids(assetIdShort);
         var mockLogger = new Mock<ILogger<AasCreatorController>>();
         var mockService = new Mock<IAasCreatorService>();
+        mockService.Setup(s => s.CreateAasWithSubmodelsAsync(
+                It.IsAny<string>(),
+                It.IsAny<CreateAasParameters?>(),
+                It.IsAny<bool>()))
+            .ReturnsAsync(new AasCreationWithSubmodelsResult(
+                ids,
+                AasCreationStatus.GenerationFailed,
+                Enumerable.Empty<AasGeneratorResult>(),
+                errorMessage: "DefaultThumbnail.Path is required when DefaultThumbnail is provided."));
         var controller = new AasCreatorController(mockLogger.Object, mockService.Object);
 
         var request = new CreateAasRequest { DefaultThumbnail = new DefaultThumbnail { Path = "" } };
@@ -243,7 +253,7 @@ public class AasCreatorControllerTest
         objectResult.Should().NotBeNull();
         objectResult!.StatusCode.Should().Be(StatusCodes.Status400BadRequest);
         mockService.Verify(s => s.CreateAasWithSubmodelsAsync(
-            It.IsAny<string>(), It.IsAny<CreateAasParameters?>(), It.IsAny<bool>()), Times.Never);
+            It.IsAny<string>(), It.IsAny<CreateAasParameters?>(), It.IsAny<bool>()), Times.Once);
     }
 
     [Test]

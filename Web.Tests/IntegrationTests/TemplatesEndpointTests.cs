@@ -1,5 +1,10 @@
 ﻿using Core.Tests.TestFiles;
 using FluentAssertions;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using MnestixApi;
+using MnestixCore.RestClientProvider.Interfaces;
 using Moq;
 using Newtonsoft.Json.Linq;
 using RestSharp;
@@ -161,6 +166,76 @@ public class TemplatesEndpointTests : IntegrationTestsBase
         // CreateClient() builds a fresh client off the same host; unlike the base Client it carries
         // no X-API-KEY, so it exercises the unauthenticated path against the scheme-pinned controller.
         return _application!.CreateClient();
+    }
+
+    [Test]
+    public async Task CreateTemplate_WhenRemoteTemplateApiConfigured_ShouldReturn403WithoutRepositoryCalls()
+    {
+        // ARRANGE: the policy check runs before the body is inspected, so even a non-object body yields 403
+        using var application = CreateApplicationWithRemoteTemplatesApi();
+        var client = application.CreateClient();
+        client.DefaultRequestHeaders.Add("X-API-KEY", TestApiKey);
+        var content = new StringContent("[]", Encoding.UTF8, "application/json");
+
+        // ACT
+        var response = await client.PostAsync("api/v2/Templates", content);
+
+        // ASSERT
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        HttpClientMock.Verify(x => x.GetConfiguredClientAsync(It.IsAny<string>()), Times.Never);
+    }
+
+    [Test]
+    public async Task AddDefaultSubmodel_WhenRemoteTemplateApiConfigured_ShouldStillWriteToLocalRepository()
+    {
+        // ARRANGE: the deprecated endpoint never checked the remote template source; keep it that way
+        var defaultSubmodelsAasId = EncodeTo64(DefaultSubmodelsAasIdFallback);
+        var submodels = new List<JObject>();
+        var mockedRestClient = new MockRestClientBuilder(submodels: submodels)
+            .WithPostSubmodel()
+            .WithPostSubmodelRefs(defaultSubmodelsAasId)
+            .Build();
+        HttpClientMock.Setup(x => x.GetConfiguredClientAsync(It.IsAny<string>()))
+            .ReturnsAsync(() => mockedRestClient);
+
+        using var application = CreateApplicationWithRemoteTemplatesApi();
+        var client = application.CreateClient();
+        client.DefaultRequestHeaders.Add("X-API-KEY", TestApiKey);
+        var content = new StringContent(TestFileProvider.GetTemplateSubmodelNameplate(), Encoding.UTF8, "application/json");
+
+        // ACT
+        var response = await client.PostAsync("api/template/addDefaultSubmodel", content);
+
+        // ASSERT
+        response.EnsureSuccessStatusCode();
+        submodels.Should().HaveCount(1);
+    }
+
+    private WebApplicationFactory<Program> CreateApplicationWithRemoteTemplatesApi()
+    {
+        return new WebApplicationFactory<Program>()
+            .WithWebHostBuilder(builder =>
+            {
+                builder.ConfigureAppConfiguration((_, config) =>
+                {
+                    config.AddJsonFile("appsettings.json");
+                    config.AddInMemoryCollection(new Dictionary<string, string?>
+                    {
+                        ["Configuration:SubmodelTemplatesApiUrl"] = "https://templates.example.com",
+                        ["Configuration:SubmodelBlueprintsApiUrl"] = string.Empty,
+                        ["Features:RequiredShells"] = "false",
+                        ["CustomerEndpointsSecurity:ApiKey"] = TestApiKey
+                    });
+                });
+                builder.ConfigureServices(services =>
+                {
+                    var descriptor = services.SingleOrDefault(d => d.ServiceType == typeof(IHttpClientProvider));
+                    if (descriptor != null)
+                        services.Remove(descriptor);
+
+                    services.AddSingleton(HttpClientMock.Object);
+                });
+            });
     }
 
     [Test]

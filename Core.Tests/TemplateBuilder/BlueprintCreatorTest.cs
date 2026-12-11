@@ -18,6 +18,47 @@ namespace Core.Tests.TemplateBuilder;
 public class BlueprintCreatorTest
 {
     [Test]
+    public async Task CreateBlueprint_InvalidBlueprint_ThrowsValidationErrorBeforeRepositoryWrite()
+    {
+        var invalidBlueprint = JObject.Parse("""
+        {
+          "modelType": "Submodel",
+          "id": "urn:example:invalid-blueprint",
+          "idShort": "InvalidBlueprint",
+          "submodelElements": [
+            {
+              "modelType": "Property",
+              "idShort": "Value",
+              "valueType": "xs:string",
+              "qualifiers": [
+                {
+                  "type": "MnestixAASGenerator/MappingInfo",
+                  "value": ""
+                }
+              ]
+            }
+          ]
+        }
+        """);
+        var repoProxyClient = new Mock<IRepoProxyClient>();
+        repoProxyClient.Setup(client => client.PostAsync(It.IsAny<string>(), It.IsAny<string>()))
+            .ReturnsAsync(string.Empty);
+        var creator = new BlueprintCreator(
+            repoProxyClient.Object,
+            Options.Create(new ConfigurationOptions { BlueprintsAasId = "urn:example:blueprints" }),
+            Options.Create(new RepoProxyOptions { SubmodelPath = "submodels" }),
+            Mock.Of<ILogger<BlueprintCreator>>(),
+            TimeProvider.System);
+
+        Func<Task> act = () => creator.CreateNewSubmodelInBlueprintAasAsync(invalidBlueprint.ToString());
+
+        await act.Should().ThrowAsync<MnestixCore.Errors.BlueprintValidationException>();
+        repoProxyClient.Verify(
+            client => client.PostAsync(It.IsAny<string>(), It.IsAny<string>()),
+            Times.Never);
+    }
+
+    [Test]
     public async Task CreateNewBlueprintInAas_WhenBlueprintsApiConfigured_PersistsViaBlueprintsEndpoint()
     {
         // ARRANGE
