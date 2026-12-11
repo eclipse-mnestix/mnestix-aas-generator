@@ -112,9 +112,50 @@ The registration reads the same configuration sections as the REST API:
 | `Configuration:BlueprintsAasId` / `TemplatesAasId` | IDs of the shells whose Submodel references list the Blueprints and Templates. |
 | `Configuration:SubmodelBlueprintsApiUrl` / `SubmodelTemplatesApiUrl` | Optional. When set, Blueprints or Templates are read from and written to that external API instead of the repository. |
 | `CustomerEndpointsSecurity:ApiKey` | Sent as `X-API-KEY` on every repository request. Needed when `ServerUrls` points to a Mnestix proxy that requires it. |
-| `RepositoryOpenIdConnect` | Client-credentials authentication against the repository. `EnableRepositoryOpenIdAuth` must be `true` or `false`; any other value fails at registration. |
+| `RepositoryOpenIdConnect` | Client-credentials authentication against the repository, see below. `EnableRepositoryOpenIdAuth` must be `true` or `false`; any other value fails at registration. |
 
 Keep credentials and API keys outside source control.
+
+### Repository authentication
+
+With `EnableRepositoryOpenIdAuth: true`, the package requests its own access
+token with the OAuth2 client-credentials flow and sends it as
+`Authorization: Bearer` on every repository request. The token of whoever
+calls your application is never forwarded; the repository sees this client.
+
+```json
+"RepositoryOpenIdConnect": {
+  "EnableRepositoryOpenIdAuth": true,
+  "Authority": "https://keycloak.example.com/realms/basyx",
+  "DiscoveryEndpoint": ".well-known/openid-configuration",
+  "ClientId": "mnestix-repo-client",
+  "ClientSecret": "<from a secret store>",
+  "TokenEndpoint": "",
+  "ValidateIssuer": true
+}
+```
+
+`ClientId` and either `Authority` or `TokenEndpoint` are required; registration
+fails without them. When `TokenEndpoint` is empty, it is read from
+`{Authority}/{DiscoveryEndpoint}`, which must be served over HTTPS. For a
+provider reachable only over plain HTTP, such as a local development Keycloak,
+set `TokenEndpoint` directly.
+
+Token handling is automatic:
+
+- A token is reused until shortly before it expires (60 seconds before, or
+  half its lifetime for tokens shorter than two minutes), then renewed.
+- Concurrent requests share one token request.
+- If the token request fails, that repository call fails, and the next call
+  tries again.
+- If the repository answers `401`, the token is discarded, a new one is
+  requested, and the request is sent once more. A second `401` is returned
+  to the caller.
+
+All services can be resolved from the root service provider; no scope is
+needed. To obtain tokens differently, register your own `IAccessTokenService`
+before calling `AddMnestixAasGenerator`. It returns the token and its expiry
+(`AccessToken`); caching, renewal and the `401` retry still apply.
 
 ## What must exist in the repository
 
