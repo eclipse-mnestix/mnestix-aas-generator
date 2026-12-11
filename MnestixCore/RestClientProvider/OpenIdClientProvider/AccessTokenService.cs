@@ -9,40 +9,49 @@ namespace MnestixCore.RestClientProvider.OpenIdClientProvider;
 /// <inheritdoc />
 public class AccessTokenService(
     IOptions<RepositoryOpenIdConfiguration> options,
-    ILogger<AccessTokenService> logger
+    ILogger<AccessTokenService> logger,
+    TimeProvider timeProvider,
+    HttpClient? httpClient = null
     ) : IAccessTokenService
 {
-
+    // One client for the service lifetime; a new HttpClient per call leaks sockets.
+    private readonly HttpClient _httpClient = httpClient ?? new HttpClient();
     private readonly string _serverUrl = options.Value.Authority;
     private readonly string _discoveryUrl = options.Value.DiscoveryEndpoint;
-    
-    public async Task<string> GetTokenAsync()
-    {
-        var httpClient = new HttpClient();
-        var tokenEndpoint = await GetTokenEndpoint(httpClient);
 
-        var tokenResponse = await httpClient.RequestClientCredentialsTokenAsync(new ClientCredentialsTokenRequest
+    /// <inheritdoc />
+    public async Task<AccessToken> GetTokenAsync()
+    {
+        var tokenEndpoint = await GetTokenEndpoint();
+
+        var tokenResponse = await _httpClient.RequestClientCredentialsTokenAsync(new ClientCredentialsTokenRequest
         {
             Address = tokenEndpoint,
             ClientId = options.Value.ClientId,
             ClientSecret = options.Value.ClientSecret,
         });
-        
+
         if (tokenResponse.AccessToken is null)
         {
-            throw new ApplicationException("Failed to retrieve the access token from the token response.");
+            throw new ApplicationException(
+                $"Failed to retrieve the access token from the token response: {tokenResponse.Error}");
         }
-        
-        return tokenResponse.AccessToken;
+
+        DateTimeOffset? expiresAt = tokenResponse.ExpiresIn > 0
+            ? timeProvider.GetUtcNow().AddSeconds(tokenResponse.ExpiresIn)
+            : null;
+        logger.LogDebug("Retrieved repository access token, expires at {ExpiresAt}", expiresAt);
+
+        return new AccessToken(tokenResponse.AccessToken, expiresAt);
     }
 
-    private async Task<string?> GetTokenEndpoint(HttpClient httpClient)
+    private async Task<string?> GetTokenEndpoint()
     {
         var tokenEndpoint = options.Value.TokenEndpoint;
 
         if (!string.IsNullOrWhiteSpace(tokenEndpoint)) return tokenEndpoint;
-        
-        var discoveryDoc = await httpClient.GetDiscoveryDocumentAsync(new DiscoveryDocumentRequest
+
+        var discoveryDoc = await _httpClient.GetDiscoveryDocumentAsync(new DiscoveryDocumentRequest
         {
             Address = $"{_serverUrl}/{_discoveryUrl}",
             Policy =

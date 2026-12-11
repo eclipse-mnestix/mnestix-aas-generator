@@ -4,30 +4,51 @@ using RestSharp;
 namespace MnestixCore.RestClientProvider.OpenIdClientProvider;
 
 /// <summary>
-/// Provides a configured RestClient instance asynchronously, including an access token if available.
-/// Implements the IHttpClientProvider interface.
+/// Provides one RestClient that authenticates every repository request with an access token.
+/// Tokens are reused until shortly before they expire and renewed automatically; a request
+/// rejected with 401 is retried once with a new token. Intended to be registered as singleton.
 /// </summary>
-public class HttpClientTokenProvider(IAccessTokenService accessTokenService) : IHttpClientProvider
+public class HttpClientTokenProvider : IHttpClientProvider, IDisposable
 {
-    // Cache the initialization task, not the client: concurrent callers await the same
-    // in-flight build, so the token endpoint is hit once and only one RestClient is created.
+    private readonly AccessTokenCache _tokenCache;
+    private readonly Func<HttpMessageHandler>? _innerHandlerFactory;
     private readonly Lock _gate = new();
-    private Task<IRestClient>? _clientTask;
+    private RestClient? _client;
+
+    /// <summary>Creates the provider using the given token source and clock.</summary>
+    public HttpClientTokenProvider(IAccessTokenService accessTokenService, TimeProvider timeProvider)
+        : this(accessTokenService, timeProvider, null)
+    {
+    }
+
+    /// <summary>Test seam: replaces the network handler below the token handler.</summary>
+    internal HttpClientTokenProvider(
+        IAccessTokenService accessTokenService,
+        TimeProvider timeProvider,
+        Func<HttpMessageHandler>? innerHandlerFactory)
+    {
+        _tokenCache = new AccessTokenCache(accessTokenService, timeProvider);
+        _innerHandlerFactory = innerHandlerFactory;
+    }
 
     /// <inheritdoc />
     public Task<IRestClient> GetConfiguredClientAsync(string baseUrl)
     {
         lock (_gate)
         {
-            return _clientTask ??= BuildClientAsync(baseUrl);
+            _client ??= new RestClient(new RestClientOptions(baseUrl)
+            {
+                ConfigureMessageHandler = inner =>
+                    new AccessTokenHandler(_tokenCache) { InnerHandler = _innerHandlerFactory?.Invoke() ?? inner }
+            });
+            return Task.FromResult<IRestClient>(_client);
         }
     }
 
-    private async Task<IRestClient> BuildClientAsync(string baseUrl)
+    /// <inheritdoc />
+    public void Dispose()
     {
-        var token = await accessTokenService.GetTokenAsync();
-        var client = new RestClient(baseUrl);
-        client.AddDefaultHeader("Authorization", $"Bearer {token}");
-        return client;
+        _client?.Dispose();
+        GC.SuppressFinalize(this);
     }
 }
