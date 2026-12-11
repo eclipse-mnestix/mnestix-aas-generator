@@ -8,6 +8,7 @@ using MnestixCore.AasGenerator.Interfaces;
 using MnestixCore.ConfigurationService.Interfaces;
 using MnestixCore.DependencyInjection;
 using MnestixCore.IdGenerator.Interfaces;
+using MnestixCore.RequiredShellsAssertion.Interfaces;
 using MnestixCore.RestClientProvider;
 using MnestixCore.RestClientProvider.Interfaces;
 using MnestixCore.RestClientProvider.OpenIdClientProvider;
@@ -115,15 +116,82 @@ public class NuGetPackageContractTests
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["RepositoryOpenIdConnect:EnableRepositoryOpenIdAuth"] = value
+                ["RepositoryOpenIdConnect:EnableRepositoryOpenIdAuth"] = value,
+                ["RepositoryOpenIdConnect:Authority"] = "https://keycloak.example/realms/test",
+                ["RepositoryOpenIdConnect:ClientId"] = "client"
             })
             .Build();
         var services = new ServiceCollection();
 
         services.AddMnestixAasGenerator(configuration);
 
-        services.Single(d => d.ServiceType == typeof(IHttpClientProvider))
-            .ImplementationType.Should().Be(expected);
+        var descriptor = services.Single(d => d.ServiceType == typeof(IHttpClientProvider));
+        descriptor.ImplementationType.Should().Be(expected);
+        descriptor.Lifetime.Should().Be(ServiceLifetime.Singleton,
+            "one repository client per process keeps tokens and connections across requests");
+    }
+
+    [TestCase(null, "https://keycloak.example/realms/test", null, "ClientId")]
+    [TestCase("client", null, null, "Authority or TokenEndpoint")]
+    [TestCase(null, null, null, "ClientId and Authority or TokenEndpoint")]
+    public void AddMnestixAasGenerator_OpenIdEnabledWithIncompleteSettings_Throws(
+        string? clientId, string? authority, string? tokenEndpoint, string expectedMissing)
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["RepositoryOpenIdConnect:EnableRepositoryOpenIdAuth"] = "true",
+                ["RepositoryOpenIdConnect:ClientId"] = clientId,
+                ["RepositoryOpenIdConnect:Authority"] = authority,
+                ["RepositoryOpenIdConnect:TokenEndpoint"] = tokenEndpoint
+            })
+            .Build();
+
+        var act = () => new ServiceCollection().AddMnestixAasGenerator(configuration);
+
+        act.Should().Throw<InvalidOperationException>().WithMessage($"*{expectedMissing} is not configured*");
+    }
+
+    [Test]
+    public void AddMnestixAasGenerator_OpenIdWithTokenEndpointOnly_IsAccepted()
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["RepositoryOpenIdConnect:EnableRepositoryOpenIdAuth"] = "true",
+                ["RepositoryOpenIdConnect:ClientId"] = "client",
+                ["RepositoryOpenIdConnect:TokenEndpoint"] = "https://keycloak.example/token"
+            })
+            .Build();
+
+        var act = () => new ServiceCollection().AddMnestixAasGenerator(configuration);
+
+        act.Should().NotThrow();
+    }
+
+    [TestCase("false")]
+    [TestCase("true")]
+    public void AddMnestixAasGenerator_ResolvesEveryCapabilityFromRootProviderWithoutScope(string openIdEnabled)
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["RepositoryOpenIdConnect:EnableRepositoryOpenIdAuth"] = openIdEnabled,
+                ["RepositoryOpenIdConnect:Authority"] = "https://keycloak.example/realms/test",
+                ["RepositoryOpenIdConnect:ClientId"] = "client"
+            })
+            .Build();
+        var services = new ServiceCollection();
+        services.AddMnestixAasGenerator(configuration);
+
+        using var provider = services.BuildServiceProvider(
+            new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
+
+        foreach (var capability in ControllerFacingCapabilities.Append(typeof(IRequiredShellsAssertion)))
+        {
+            provider.GetService(capability).Should().NotBeNull(
+                $"{capability.Name} must be usable from console apps and background workers without a scope");
+        }
     }
 
     [TestCase(null)]

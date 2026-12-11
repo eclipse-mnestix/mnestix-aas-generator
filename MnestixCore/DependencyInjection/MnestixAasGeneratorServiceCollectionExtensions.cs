@@ -109,14 +109,39 @@ public static class MnestixAasGeneratorServiceCollectionExtensions
             .GetSection(RepositoryOpenIdConfiguration.Options)
             .GetValue<bool>("EnableRepositoryOpenIdAuth", false);
 
+        // Singletons: one repository client per process, so services resolve with or without a scope
+        // and the access token is reused and renewed instead of being fetched per scope.
         if (repositoryOpenIdEnabled)
         {
-            services.TryAddTransient<IAccessTokenService, AccessTokenService>();
-            services.TryAddScoped<IHttpClientProvider, HttpClientTokenProvider>();
+            ValidateRepositoryOpenIdConfiguration(configuration);
+            services.TryAddSingleton<IAccessTokenService, AccessTokenService>();
+            services.TryAddSingleton<IHttpClientProvider, HttpClientTokenProvider>();
             return;
         }
 
-        services.TryAddScoped<IHttpClientProvider, HttpClientProvider>();
+        services.TryAddSingleton<IHttpClientProvider, HttpClientProvider>();
+    }
+
+    private static void ValidateRepositoryOpenIdConfiguration(IConfiguration configuration)
+    {
+        var section = configuration.GetSection(RepositoryOpenIdConfiguration.Options);
+        var missing = new List<string>();
+        if (string.IsNullOrWhiteSpace(section["ClientId"]))
+        {
+            missing.Add("ClientId");
+        }
+
+        if (string.IsNullOrWhiteSpace(section["Authority"]) && string.IsNullOrWhiteSpace(section["TokenEndpoint"]))
+        {
+            missing.Add("Authority or TokenEndpoint");
+        }
+
+        if (missing.Count > 0)
+        {
+            throw new InvalidOperationException(
+                $"{RepositoryOpenIdConfiguration.Options}:EnableRepositoryOpenIdAuth is true, but " +
+                $"{string.Join(" and ", missing)} is not configured in '{RepositoryOpenIdConfiguration.Options}'.");
+        }
     }
 
     private static string? SelectServerUrl(string? configuredUrls)
