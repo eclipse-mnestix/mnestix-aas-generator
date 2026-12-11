@@ -8,11 +8,15 @@ namespace MnestixCore.RestClientProvider.OpenIdClientProvider;
 /// </summary>
 internal sealed class AccessTokenCache(IAccessTokenService accessTokenService, TimeProvider timeProvider)
 {
-    /// <summary>Tokens are renewed this long before they expire, to cover clock skew and request time.</summary>
+    /// <summary>
+    /// Tokens are renewed this long before they expire, to cover clock skew and request time.
+    /// Short-lived tokens use half their lifetime instead, so they are still reused.
+    /// </summary>
     internal static readonly TimeSpan RenewBeforeExpiry = TimeSpan.FromSeconds(60);
 
     private readonly Lock _gate = new();
     private AccessToken? _token;
+    private DateTimeOffset _renewAt;
     private Task<AccessToken>? _pending;
 
     /// <summary>Returns a valid token, requesting a new one only when needed.</summary>
@@ -20,7 +24,7 @@ internal sealed class AccessTokenCache(IAccessTokenService accessTokenService, T
     {
         lock (_gate)
         {
-            if (_token != null && IsUsable(_token))
+            if (_token != null && timeProvider.GetUtcNow() < _renewAt)
             {
                 return Task.FromResult(_token);
             }
@@ -61,6 +65,12 @@ internal sealed class AccessTokenCache(IAccessTokenService accessTokenService, T
             {
                 // Without an expiry we cannot know when to renew, so the token is used once.
                 _token = token.ExpiresAt == null ? null : token;
+                if (token.ExpiresAt is { } expiresAt)
+                {
+                    var lifetime = expiresAt - timeProvider.GetUtcNow();
+                    var margin = lifetime < RenewBeforeExpiry * 2 ? lifetime / 2 : RenewBeforeExpiry;
+                    _renewAt = expiresAt - margin;
+                }
             }
 
             return token;
@@ -73,7 +83,4 @@ internal sealed class AccessTokenCache(IAccessTokenService accessTokenService, T
             }
         }
     }
-
-    private bool IsUsable(AccessToken token) =>
-        token.ExpiresAt - RenewBeforeExpiry > timeProvider.GetUtcNow();
 }

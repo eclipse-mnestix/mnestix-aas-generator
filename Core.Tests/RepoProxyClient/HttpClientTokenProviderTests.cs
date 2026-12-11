@@ -64,6 +64,22 @@ public class HttpClientTokenProviderTests
         repo.Rejected.Should().Be(0, "an expiring token must be replaced before it is sent");
     }
 
+    [TestCase(60, 29, 1)]
+    [TestCase(60, 31, 2)]
+    [TestCase(10, 4, 1)]
+    public async Task ShortLivedToken_IsReusedForHalfItsLifetime(int lifetimeSeconds, int elapsedSeconds, int expectedTokens)
+    {
+        // A 60 s margin on a 60 s token would make every token look expired on arrival.
+        _tokens.Lifetime = TimeSpan.FromSeconds(lifetimeSeconds);
+        var (client, _) = await CreateClient();
+        await client.ExecuteAsync(new RestRequest("shells"));
+
+        _clock.Advance(TimeSpan.FromSeconds(elapsedSeconds));
+        await client.ExecuteAsync(new RestRequest("shells"));
+
+        _tokens.Calls.Should().Be(expectedTokens);
+    }
+
     [Test]
     public async Task ConcurrentRequestsWithExpiredToken_ShareOneTokenRequest()
     {
