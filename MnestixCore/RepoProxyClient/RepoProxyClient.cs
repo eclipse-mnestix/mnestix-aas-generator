@@ -45,9 +45,10 @@ public class RepoProxyClient(
 
             if (!response.IsSuccessStatusCode)
             {
+                // ErrorException carries transport failures such as a failed token request.
                 throw new HttpRequestException(
                     $"Response status code does not indicate success: {(int)response.StatusCode} ({response.StatusCode}). Body: {response.Content}",
-                    null,
+                    response.ErrorException,
                     response.StatusCode);
             }
 

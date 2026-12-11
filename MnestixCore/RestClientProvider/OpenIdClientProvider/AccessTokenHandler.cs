@@ -17,7 +17,7 @@ internal sealed class AccessTokenHandler(AccessTokenCache tokenCache) : Delegati
         HttpRequestMessage request,
         CancellationToken cancellationToken)
     {
-        var token = await tokenCache.GetAsync();
+        var token = await tokenCache.GetAsync().WaitAsync(cancellationToken);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token.Value);
         var response = await base.SendAsync(request, cancellationToken);
 
@@ -26,9 +26,10 @@ internal sealed class AccessTokenHandler(AccessTokenCache tokenCache) : Delegati
             return response;
         }
 
-        tokenCache.Invalidate(token);
-        var renewed = await tokenCache.GetAsync();
+        // Release the rejected response (and its connection) before waiting for a new token.
         response.Dispose();
+        tokenCache.Invalidate(token);
+        var renewed = await tokenCache.GetAsync().WaitAsync(cancellationToken);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", renewed.Value);
         return await base.SendAsync(request, cancellationToken);
     }

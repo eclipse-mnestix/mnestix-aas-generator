@@ -113,7 +113,12 @@ public static class MnestixAasGeneratorServiceCollectionExtensions
         // and the access token is reused and renewed instead of being fetched per scope.
         if (repositoryOpenIdEnabled)
         {
-            ValidateRepositoryOpenIdConfiguration(configuration);
+            // A host-provided token source does not need the built-in client-credentials settings.
+            if (services.All(descriptor => descriptor.ServiceType != typeof(IAccessTokenService)))
+            {
+                ValidateRepositoryOpenIdConfiguration(configuration);
+            }
+
             services.TryAddSingleton<IAccessTokenService, AccessTokenService>();
             services.TryAddSingleton<IHttpClientProvider, HttpClientTokenProvider>();
             return;

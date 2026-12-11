@@ -7,17 +7,46 @@ using MnestixCore.RestClientProvider.Interfaces;
 namespace MnestixCore.RestClientProvider.OpenIdClientProvider;
 
 /// <inheritdoc />
-public class AccessTokenService(
-    IOptions<RepositoryOpenIdConfiguration> options,
-    ILogger<AccessTokenService> logger,
-    TimeProvider timeProvider,
-    HttpClient? httpClient = null
-    ) : IAccessTokenService
+public class AccessTokenService : IAccessTokenService
 {
-    // One client for the service lifetime; a new HttpClient per call leaks sockets.
-    private readonly HttpClient _httpClient = httpClient ?? new HttpClient();
-    private readonly string _serverUrl = options.Value.Authority;
-    private readonly string _discoveryUrl = options.Value.DiscoveryEndpoint;
+    private static readonly TimeSpan TokenRequestTimeout = TimeSpan.FromSeconds(30);
+
+    private readonly IOptions<RepositoryOpenIdConfiguration> options;
+    private readonly ILogger<AccessTokenService> logger;
+    private readonly TimeProvider timeProvider;
+    private readonly HttpClient _httpClient;
+    private readonly string _serverUrl;
+    private readonly string _discoveryUrl;
+
+    /// <summary>Creates the service with its own HTTP client for the token endpoint.</summary>
+    public AccessTokenService(
+        IOptions<RepositoryOpenIdConfiguration> options,
+        ILogger<AccessTokenService> logger,
+        TimeProvider timeProvider)
+        : this(options, logger, timeProvider, null)
+    {
+    }
+
+    // Not a public constructor parameter: DI would otherwise inject the host's HttpClient registration,
+    // which may be scoped (captive dependency) or configured for a different service.
+    internal AccessTokenService(
+        IOptions<RepositoryOpenIdConfiguration> options,
+        ILogger<AccessTokenService> logger,
+        TimeProvider timeProvider,
+        HttpClient? httpClient)
+    {
+        this.options = options;
+        this.logger = logger;
+        this.timeProvider = timeProvider;
+        // One client for the service lifetime; recycled connections pick up DNS changes.
+        _httpClient = httpClient ?? new HttpClient(
+            new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(5) })
+        {
+            Timeout = TokenRequestTimeout
+        };
+        _serverUrl = options.Value.Authority;
+        _discoveryUrl = options.Value.DiscoveryEndpoint;
+    }
 
     /// <inheritdoc />
     public async Task<AccessToken> GetTokenAsync()

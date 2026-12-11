@@ -36,6 +36,9 @@ public class HttpClientTokenProvider : IHttpClientProvider, IDisposable
     {
         lock (_gate)
         {
+            // shortcut: the client keeps the first base URL and RestSharp's default connection pool, so a later
+            // BaseUrlProvider.SetBaseUrl or a DNS change of the repository is not picked up until restart.
+            // Rebuild the client on URL change, or configure PooledConnectionLifetime, if that becomes necessary.
             _client ??= new RestClient(new RestClientOptions(baseUrl)
             {
                 ConfigureMessageHandler = inner =>
